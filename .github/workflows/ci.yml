@@ -42,7 +42,9 @@ jobs:
       - run: node server/tests/snapshot-concurrency.mjs
       - run: docker build -f deploy/Postgres.test.Dockerfile -t wise-postgres-test .
       - run: docker run -d --name wise-rule-tests -e POSTGRES_DB=wise -e POSTGRES_PASSWORD=wise-local-integration-only -p 127.0.0.1:55580:5432 wise-postgres-test
-      - run: until docker exec wise-rule-tests pg_isready -U postgres -d wise; do sleep 1; done
+      # The image first runs a temporary server to initialise the database, then restarts. pg_isready already
+      # answers during that first phase, so wait for the second "ready" (the real server) before connecting.
+      - run: until [ "$(docker logs wise-rule-tests 2>&1 | grep -c 'database system is ready to accept connections')" -ge 2 ] && docker exec wise-rule-tests pg_isready -U postgres -d wise; do sleep 1; done
       - run: npm run test:db
       - run: npx playwright install --with-deps chromium
       - name: Start local integration API
