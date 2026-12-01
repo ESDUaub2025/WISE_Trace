@@ -115,10 +115,14 @@ test('The second delivery from a supplier offers the first delivery\'s answers o
     if (heading === "Today's readings") {
       await readings(page, '5', '5');
     }
+    // The whey's age is asked fresh for every delivery and never pre-filled.
+    if (heading === 'When was the whey made?')
+      await page.getByRole('radio', { name: /Within the last 6 hours/ }).click();
     await page.getByRole('button', { name: 'Next', exact: true }).click();
   }
-  // Fresh checks are never pre-confirmed: readings are still asked.
+  // Fresh checks are never pre-confirmed: readings and the whey's age are still asked.
   expect(remaining).toContain("Today's readings");
+  expect(remaining).toContain('When was the whey made?');
   expect(remaining).not.toContain('How it came');
 });
 
