@@ -13,8 +13,12 @@ export function useText() {
     t,
     arabic,
     words: (value: { en: string; ar: string } | undefined) => (value ? (arabic ? value.ar : value.en) : ''),
-    error: (key: string) =>
+    /** "40 kg" / "40 كغ": a quantity with its unit in the person's language. */
+    amount: (value: unknown, unit: string | undefined) =>
+      `${String(value ?? 0)} ${unit ? t('unit_' + unit, { ns: 'simple', defaultValue: unit }) : ''}`.trim(),
+    error: (key: string, values: Record<string, unknown> = {}) =>
       t(key, {
+        ...values,
         ns: ['simple', 'translation'],
         defaultValue: arabic
           ? 'تعذّر الحفظ. راجع البيانات وحاول مجدداً.'

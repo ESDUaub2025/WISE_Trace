@@ -18,6 +18,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { compressPhoto } from '../lib/media';
+import { parseTypedNumber } from '../lib/format';
 import type { Answer, Question } from './settings';
 import type { Answers } from './memory';
 import { useText } from './text';
@@ -362,6 +363,7 @@ export function NumberInput({
   autoFocus = true,
   warn,
   suggestion,
+  suggestionLabel,
   help,
 }: {
   label: string;
@@ -372,9 +374,22 @@ export function NumberInput({
   autoFocus?: boolean;
   warn?: boolean;
   suggestion?: number;
+  /** Wording of the one-tap suggestion; "Last time: …" by default. */
+  suggestionLabel?: string;
   help?: string;
 }) {
   const { t } = useText();
+  const number = typeof value === 'number' ? value : value === undefined || value === '' ? undefined : Number(value);
+  // The box keeps exactly what was typed (Arabic digits, a comma); the answer is the number it means.
+  const [text, setText] = useState(number === undefined || Number.isNaN(number) ? '' : String(number));
+  const read = parseTypedNumber(text);
+  // A value set from outside (a suggestion tapped, a remembered answer) replaces what is in the box.
+  useEffect(() => {
+    if (number !== undefined && !Number.isNaN(number) && parseTypedNumber(text) !== number) setText(String(number));
+    if (number === undefined && parseTypedNumber(text) !== undefined) setText('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only an outside change of the value should rewrite the box
+  }, [number]);
+  const shown = read !== undefined && !Number.isNaN(read) && String(read) !== text.trim() ? String(read) : null;
   return (
     <div className={`s-number ${warn ? 's-warn' : ''}`}>
       <label>
@@ -385,19 +400,29 @@ export function NumberInput({
         <span className="s-number-row">
           <input
             inputMode="decimal"
-            type="number"
-            step="any"
+            type="text"
+            dir="ltr"
+            autoComplete="off"
             autoFocus={autoFocus}
-            value={value === undefined ? '' : String(value)}
-            onChange={(e) => onChange(e.target.value === '' ? undefined : Number(e.target.value))}
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value);
+              onChange(parseTypedNumber(e.target.value));
+            }}
           />
-          {unit && <b>{unit}</b>}
+          {unit && <b>{t('unit_' + unit, { defaultValue: unit })}</b>}
         </span>
       </label>
       {suggestion !== undefined && value !== suggestion && (
         <button type="button" className="s-suggestion" onClick={() => onChange(suggestion)}>
-          {t('lastTime', { value: `${suggestion}${unit ? ' ' + unit : ''}` })}
+          {suggestionLabel ?? t('lastTime', { value: `${suggestion}${unit ? ' ' + unit : ''}` })}
         </button>
+      )}
+      {/* Say how the box was read whenever that differs from what was typed: "12,5" is saved as 12.5. */}
+      {shown && (
+        <small className="s-read-as">
+          {t('readAs', { value: `${shown}${unit ? ' ' + t('unit_' + unit, { defaultValue: unit }) : ''}` })}
+        </small>
       )}
       {hint && <small>{hint}</small>}
     </div>

@@ -11,7 +11,19 @@ import { useText } from '../simple/text';
 import { isLastStage, suggestDecision } from '../simple/payloads';
 import { Step, Done } from '../simple/ui';
 import { useWorkerText, type WorkerWord } from './copy';
-import { dateText, evidenceText, jobWord, lotStatus, nextJob, openProblems, personName, taskPath } from './model';
+import {
+  dateText,
+  evidenceText,
+  jobWord,
+  lotStatus,
+  nextJob,
+  openProblems,
+  personName,
+  taskPath,
+  waitingOnTime,
+  needsClosing,
+  unitText,
+} from './model';
 
 type Refresh = (savedId?: string) => Promise<Snapshot | undefined>;
 interface RecordScreen {
@@ -78,13 +90,8 @@ export function WorkSummary({ data, lot, checks = false }: { data: Snapshot; lot
   const { t } = useText();
   const supplier = data.suppliers.find((s) => s.id === lot.supplier_id);
   const rules = lot.type === 'whey' ? (lotConfig(data, lot).definition.reception_measurements ?? []) : [];
-  // Everything that went into this record: whey and each ingredient by its own name.
-  const inputs = data.edges
-    .filter((edge) => edge.output_lot_id === lot.id)
-    .map((edge) => ({ edge, input: data.lots.find((l) => l.id === edge.input_lot_id) }))
-    .filter(({ input }) => input && ['whey', 'ingredient'].includes(input.type));
   const recorder = personName(data, lot.producer_id);
-  const unit = lot.unit === 'unit' ? t('namePouches') : lot.unit;
+  const unit = unitText(lot.unit, arabic, t('namePouches'));
   return (
     <dl className="w-facts">
       {supplier && <Fact label={w('supplier')} value={supplier.name} />}
@@ -95,15 +102,8 @@ export function WorkSummary({ data, lot, checks = false }: { data: Snapshot; lot
         />
       )}
       {lot.type === 'whey' && lot.available !== lot.initial_quantity && (
-        <Fact label={w('available')} value={`${lot.available ?? 0} ${lot.unit}`} />
+        <Fact label={w('available')} value={`${lot.available ?? 0} ${unit}`} />
       )}
-      {inputs.map(({ edge, input }) => (
-        <Fact
-          key={edge.input_lot_id}
-          label={input!.type === 'whey' ? w('used') : String(input!.facts.name ?? w('ingredient'))}
-          value={`${edge.quantity} ${edge.unit}`}
-        />
-      ))}
       {rules
         .filter((rule) => typeof lot.facts[rule.key] === 'number')
         .map((rule) => {
@@ -233,8 +233,21 @@ export function WorkDetail({
   const job = nextJob(data, lot);
   const hasProblem = openProblems(data, lot.id).length > 0;
   const inProduction = lot.type === 'batch' && ['draft', 'in_production'].includes(lot.state);
-  const actions: { label: string; path: string }[] = [];
-  if (job) actions.push({ label: w(jobWord(job)), path: taskPath(job) });
+  const actions: { label: string; path: string; quiet?: boolean }[] = [];
+  // Finishing a long step early is still possible, but it is not presented as the thing to do.
+  if (job) actions.push({ label: w(jobWord(job)), path: taskPath(job), quiet: waitingOnTime(data, lot, job) });
+  if (inProduction) {
+    const config = lotConfig(data, lot);
+    for (const check of config.definition.checkpoints.filter((c) => c.stage === lot.stage && !c.required))
+      if (!(job?.pipeline === 'check' && job.checkpoint === check.key))
+        actions.push({
+          label: w('recordOptional').replace('{{name}}', arabic ? check.label.ar : check.label.en),
+          path: `/task/check/${lot.id}/${encodeURIComponent(check.key)}`,
+          // When it is due it is already the main action above; otherwise it is there if wanted.
+          quiet: true,
+        });
+    actions.push({ label: w('addInput'), path: `/task/add/${lot.id}`, quiet: true });
+  }
   if (lot.type === 'packaging' && ['awaiting_review', 'hold'].includes(lot.state))
     actions.push({ label: w('reviewPack'), path: `/review/${lot.id}` });
   if (lot.type === 'batch' && lot.state === 'awaiting_review' && isLastStage(lotConfig(data, lot), lot))
@@ -248,6 +261,15 @@ export function WorkDetail({
     actions.push({ label: w('batch'), path: `/task/batch/${lot.id}` });
   if (lot.type === 'packaging' && lot.state === 'released' && (lot.available ?? 0) > 0)
     actions.push({ label: w('sell'), path: `/task/sell/${lot.id}` });
+  // A leftover can be finished at any time; for rejected or expired whey it is the next job (offered above).
+  if (
+    lot.type === 'whey' &&
+    ['accepted', 'hold'].includes(lot.state) &&
+    (lot.available ?? 0) > 0 &&
+    !needsClosing(lot) &&
+    job?.pipeline !== 'decide'
+  )
+    actions.push({ label: w('closeTitle'), path: `/task/close/${lot.id}`, quiet: true });
   return (
     <main className="w-main w-narrow">
       <button className="w-back" onClick={() => void navigate('/work')}>
@@ -262,16 +284,26 @@ export function WorkDetail({
           {w('problemPending')}
         </p>
       )}
+      {/* What can be done comes first, within thumb reach; the facts follow. */}
+      {actions.length > 0 && (
+        <div className="w-actions-stack">
+          {actions.map((action) => (
+            <button
+              key={action.path}
+              className={action.quiet ? 'w-secondary' : 'w-primary'}
+              onClick={() => void navigate(action.path)}
+            >
+              {action.label}
+              <ArrowRight className="s-flip" size={20} />
+            </button>
+          ))}
+        </div>
+      )}
       <section className="w-card">
         <h2>{w('overview')}</h2>
         <WorkSummary data={data} lot={lot} checks />
-        {actions.map((action) => (
-          <button key={action.path} className="w-primary" onClick={() => void navigate(action.path)}>
-            {action.label}
-            <ArrowRight className="s-flip" size={20} />
-          </button>
-        ))}
       </section>
+      <Linked data={data} lot={lot} />
       <details className="w-disclosure">
         <summary>
           {w('history')}
@@ -305,6 +337,55 @@ export function WorkDetail({
   );
 }
 
+/**
+ * Traceability on screen: what this record was made from and what it went into, each one tap away
+ * (whey -> batch -> pouches -> sales). PRD principle 1: each downstream record stays linked to its origin.
+ */
+function Linked({ data, lot }: { data: Snapshot; lot: Lot }) {
+  const { w, arabic } = useWorkerText();
+  const name = useNames();
+  const navigate = useNavigate();
+  const find = (id: string) => data.lots.find((l) => l.id === id);
+  const label = (l: Lot) =>
+    l.type === 'ingredient' || l.type === 'packaging_material' ? String(l.facts.name ?? name(l)) : name(l);
+  const from = data.edges
+    .filter((e) => e.output_lot_id === lot.id)
+    .map((e) => ({ e, other: find(e.input_lot_id) }))
+    .filter((x) => x.other && x.other.type !== 'packaging_material');
+  const into = data.edges
+    .filter((e) => e.input_lot_id === lot.id)
+    .map((e) => ({ e, other: find(e.output_lot_id) }))
+    .filter((x) => x.other);
+  if (!from.length && !into.length) return null;
+  const row = ({ e, other }: { e: Snapshot['edges'][number]; other?: Lot }) => (
+    <li key={`${e.input_lot_id}:${e.output_lot_id}:${e.quantity}`}>
+      <button className="w-link-row" onClick={() => void navigate(`/work/${other!.id}`)}>
+        <span>{label(other!)}</span>
+        <span>
+          {e.quantity} {unitText(e.unit, arabic, w('units'))}
+        </span>
+      </button>
+    </li>
+  );
+  return (
+    <section className="w-card">
+      <h2>{w('linked')}</h2>
+      {from.length > 0 && (
+        <>
+          <h3>{w('madeFrom')}</h3>
+          <ul className="w-plain-list">{from.map(row)}</ul>
+        </>
+      )}
+      {into.length > 0 && (
+        <>
+          <h3>{w(lot.type === 'batch' ? 'packedInto' : 'usedIn')}</h3>
+          <ul className="w-plain-list">{into.map(row)}</ul>
+        </>
+      )}
+    </section>
+  );
+}
+
 /** Saves one record and reports the reason if the shared workspace refuses it. Error codes are translated by Step. */
 function useSave(refresh: Refresh) {
   const [busy, setBusy] = useState(false),
@@ -329,77 +410,93 @@ export function TestReview({ data, lot, identity, refresh, onClose }: RecordScre
   const { w } = useWorkerText();
   const { t } = useText();
   const navigate = useNavigate();
-  const [outcome, setOutcome] = useState(lot.type === 'packaging' ? 'released' : '');
+  const whey = lot.type === 'whey';
+  const config = lotConfig(data, lot);
+  const suggestion = whey
+    ? suggestDecision(lot, config.definition.reception_measurements ?? [], config.definition.whey_max_age_hours)
+    : undefined;
+  const tooOld = !!suggestion?.age.tooOld;
+  const issues = suggestion?.issues ?? [];
+  const [outcome, setOutcome] = useState(whey ? '' : 'released');
   const [reason, setReason] = useState('');
   const { busy, error, saved, run } = useSave(refresh);
-  const config = lotConfig(data, lot);
-  const suggestion =
-    lot.type === 'whey' ? suggestDecision(lot, config.definition.reception_measurements ?? []) : undefined;
-  const unconfirmed =
-    lot.type === 'whey' && (lot.facts.declarations as { pasteurized?: unknown } | undefined)?.pasteurized !== true;
   if (saved)
     return (
       <Done
         title={w('reviewSaved')}
+        message={outcome === 'accepted' && issues.length ? w('flaggedNote') : undefined}
         onHome={onClose}
         next={{ label: w('view'), onClick: () => void navigate(`/work/${lot.id}`, { replace: true }) }}
       />
     );
-  const choices: [string, WorkerWord][] =
-    lot.type === 'packaging'
-      ? [
-          ['released', 'testRelease'],
-          ['hold', 'pause'],
-          ['rejected', 'reject'],
-        ]
-      : [
-          ['accepted', 'accept'],
-          ['hold', 'pause'],
-          ['rejected', 'reject'],
-        ];
+  // A plain "yes" needs no typing. A reason is asked for holding, rejecting, and accepting despite a problem
+  // (PRD FR-WHY-10: the justification is kept and the delivery is flagged for review).
+  const override = outcome === 'accepted' && issues.length > 0;
+  const reasonNeeded = !['accepted', 'released'].includes(outcome) || override;
+  const minimum = override ? 5 : 3;
+  const choices: [string, WorkerWord][] = whey
+    ? [
+        ['accepted', 'accept'],
+        ['hold', 'pause'],
+        ['rejected', 'reject'],
+      ]
+    : [
+        ['released', 'testRelease'],
+        ['hold', 'pause'],
+        ['rejected', 'reject'],
+      ];
+  const issueText = (issue: (typeof issues)[number]) =>
+    issue.key === 'not_measured'
+      ? t('issue_not_measured', { name: issue.measurement === 'ph' ? 'pH' : w('temperature') })
+      : issue.value === undefined
+        ? t('issue_' + issue.key)
+        : `${issue.key === 'ph' ? 'pH' : w('temperature')} ${issue.value} (${t('safeRange', { min: issue.min ?? '', max: issue.max ?? '', unit: '' }).trim()})`;
   return (
     <Step
-      title={w('reviewTitle')}
+      title={w(whey ? 'decideWheyTitle' : 'decidePackTitle')}
       onClose={onClose}
       busy={busy}
       error={error}
       action={{
         label: w('save'),
-        disabled: !outcome || reason.trim().length < 3,
+        disabled: !outcome || (outcome === 'accepted' && tooOld) || (reasonNeeded && reason.trim().length < minimum),
         onClick: () =>
           run(() =>
             saveAction(identity, config, 'testing_review', {
               lot_id: lot.id,
               outcome,
-              reason: reason.trim(),
+              reason: reason.trim() || w(outcome === 'released' ? 'defaultReleaseReason' : 'defaultAcceptReason'),
               test_only: true,
             }),
           ),
       }}
     >
+      <p className="s-meta">{w(whey ? 'decideWheyNote' : 'decidePackNote')}</p>
       {/* The system suggests; the person decides (PRD FR-WHY-08). */}
-      {suggestion && (
-        <div className={`s-banner ${suggestion.outcome === 'accepted' ? 's-good' : 's-warn-banner'}`}>
-          {suggestion.outcome === 'accepted' ? (
-            w('withinLimits')
-          ) : (
-            <>
-              {w('outsideLimits')}
-              <ul>
-                {suggestion.issues.map((issue) => (
-                  <li key={issue.key}>
-                    {issue.value === undefined
-                      ? t('issue_' + issue.key)
-                      : `${issue.key === 'ph' ? 'pH' : w('temperature')} ${issue.value} (${t('safeRange', { min: issue.min ?? '', max: issue.max ?? '', unit: '' }).trim()})`}
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </div>
+      {tooOld ? (
+        <p className="s-banner s-warn-banner">
+          {w('tooOld')
+            .replace('{{hours}}', String(suggestion!.age.hours))
+            .replace('{{max}}', String(config.definition.whey_max_age_hours))}
+        </p>
+      ) : (
+        suggestion && (
+          <div className={`s-banner ${issues.length ? 's-warn-banner' : 's-good'}`}>
+            {issues.length ? (
+              <>
+                {w('outsideLimits')}
+                <ul>
+                  {issues.map((issue) => (
+                    <li key={issue.key + (issue.measurement ?? '')}>{issueText(issue)}</li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              w('withinLimits')
+            )}
+          </div>
+        )
       )}
-      {unconfirmed && <p className="s-banner s-warn-banner">{w('notPasteurized')}</p>}
-      <WorkSummary data={data} lot={lot} checks />
       <fieldset className="w-review-choices">
         <legend>{w('decision')}</legend>
         {choices.map(([value, label]) => (
@@ -409,6 +506,7 @@ export function TestReview({ data, lot, identity, refresh, onClose }: RecordScre
               name="outcome"
               value={value}
               checked={outcome === value}
+              disabled={value === 'accepted' && tooOld}
               onChange={() => setOutcome(value)}
             />
             {w(label)}
@@ -416,9 +514,16 @@ export function TestReview({ data, lot, identity, refresh, onClose }: RecordScre
         ))}
       </fieldset>
       <label className="w-field">
-        {w('reason')}
+        {w(override ? 'reasonOverride' : reasonNeeded ? 'reason' : 'reasonOptional')}
         <textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={1000} />
       </label>
+      <details className="w-disclosure">
+        <summary>
+          {w(whey ? 'deliveryDetails' : 'packDetails')}
+          <ChevronDown size={20} />
+        </summary>
+        <WorkSummary data={data} lot={lot} checks />
+      </details>
     </Step>
   );
 }

@@ -124,5 +124,23 @@
       "linked_worktree": false,
       "git_common_dir": "D:\\Programing\\WISE_Trace\\.git"
     }
+  },
+  {
+    "node": "CMP_SIMPLE_APP",
+    "note": "Tester feedback + logic audit fixed in 5 steps (see docs/WORKER_REVAMP.md 2026-12-01): phone number input (Arabic digits, decimal comma), empty batch amount, Leave clears drafts, currency before price, pouch box choice, stable names; decision can wait, explained choices, out-of-limit accept with reason + flag, too-old blocked; Make kishk always available, same-day steps chain, multi-day steps show day N and are not pushed early, daily kneading record, add whey/ingredients to a batch; finish leftover/rejected/expired whey, pouch outcomes (gift/used/lost), record links; sticky main button above menu, editable usual card, age as choice, not-measured readings, full review, 15px labels, Western digits/Lebanese months/kg in Arabic. Real bugs found by tests: Next reopened the same finished screen; sale/pack screens lost their lot when opened before data loaded. 163 unit, 18 file-test browser, 20 preview pass. Real-server live suite NOT run: Docker Desktop was not running. Not committed or published.",
+    "next_action": "User reviews; commit; publish build/file-test to ESDUaub2025/WISE_Trace gh-pages (rebuild first: the file-test browser suite overwrites build/file-test). Start Docker and run npm run test:live. Food-Safety Lead to confirm step durations, daily kneading and age choices. Await approval of the layer-3 friction-log design.",
+    "actor": "cli",
+    "kind": "agent-or-user-assertion",
+    "at": "2026-12-01T10:51:27.321530+00:00",
+    "git": {
+      "available": true,
+      "commit": "9c587ceb68206b9e35ccd4e74472e1c342eade79",
+      "short_commit": "9c587ceb6820",
+      "branch": "master",
+      "dirty": true,
+      "worktree": "D:\\Programing\\WISE_Trace",
+      "linked_worktree": false,
+      "git_common_dir": "D:\\Programing\\WISE_Trace\\.git"
+    }
   }
 ]

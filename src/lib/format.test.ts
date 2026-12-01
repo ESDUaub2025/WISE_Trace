@@ -20,3 +20,27 @@ describe('bilingual producer formatting', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('numbers typed on a phone', () => {
+  it('reads Arabic-Indic digits and the Arabic decimal mark', async () => {
+    const { parseTypedNumber } = await import('./format');
+    expect(parseTypedNumber('١٢٠')).toBe(120);
+    expect(parseTypedNumber('۱۲۰')).toBe(120);
+    expect(parseTypedNumber('١٢٫٥')).toBe(12.5);
+  });
+  it('treats a single comma as a decimal mark but groups of three as thousands', async () => {
+    const { parseTypedNumber } = await import('./format');
+    expect(parseTypedNumber('12,5')).toBe(12.5);
+    expect(parseTypedNumber('0,25')).toBe(0.25);
+    expect(parseTypedNumber('450,000')).toBe(450000);
+    expect(parseTypedNumber('1,250.5')).toBe(1250.5);
+    expect(parseTypedNumber(' 40 ')).toBe(40);
+  });
+  it('separates an empty box from text that is not a number', async () => {
+    const { parseTypedNumber } = await import('./format');
+    expect(parseTypedNumber('')).toBeUndefined();
+    expect(parseTypedNumber('abc')).toBeNaN();
+    expect(parseTypedNumber('1.2.3')).toBeNaN();
+    expect(parseTypedNumber('-3')).toBe(-3);
+  });
+});

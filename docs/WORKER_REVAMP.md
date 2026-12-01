@@ -66,3 +66,44 @@ Production logic
 - The decision screen suggests an outcome from the readings (FR-WHY-08) and shows pasteurization, appearance, smell and container. History names who recorded each entry.
 
 Checks: `npm test` (156), `npm run test:file-test` (12 browser scenarios), `npm run test:e2e` (20), and the guided-flow scenarios of `npm run test:live` against the local server.
+
+## Logic barriers fixed after the tester review (2026-12-01)
+
+Audit method: a screen catalogue of every screen in English and Arabic (words, controls, help, tap size, contrast, button reach on a 360 x 640 phone, 200 % text), targeted probes per suspected barrier, a check against Lebanese kishk practice (6-9 days of daily kneading, then sun drying) and the PRD, and the tester's comments.
+
+Data that could be wrong or lost
+- Number boxes accept what phone keyboards type: Arabic-Indic digits, the Arabic decimal mark and a decimal comma ("12,5" used to be saved as 125). The box shows how it was read ("Saved as 12.5 kg"). `src/lib/format.ts` `parseTypedNumber`.
+- A batch no longer starts with the whole delivery filled in; "Use all of it" is one tap.
+- "Leave job" really discards the answers; they no longer reappear in the next delivery.
+- A sale asks the currency before the price and shows it beside the price.
+- Packing asks which pouch box is used when several fit; a count no single box holds is explained.
+- Record names never change: kind, date and time (plus supplier for whey). No more "today" becoming "yesterday", and no renumbering when another phone's records arrive.
+
+Whey decision (tester comments)
+- Saving a delivery offers "Decide now"; the decision can wait on Today.
+- The decision screen says what Accept, Hold and Reject mean; a plain accept needs no typing.
+- Whey outside the limits (readings, look, smell, container, unconfirmed pasteurization, a reading not measured) can be accepted with a written reason and is then flagged (PRD FR-WHY-10). One shared rule: `receptionIssues` in `src/lib/receipts.ts`.
+- Whey past its age limit cannot be accepted (FR-WHY-12) and the screen says why.
+
+Kishk production
+- "Make kishk" is always on Today; with no accepted whey it leads to the delivery waiting for a decision.
+- Same-day steps (preparation, mixing) chain straight on; "Next" always opens a fresh screen (it used to reopen the finished one and appear to do nothing).
+- Steps that take days show "day N of about M", are listed under "In progress", and are not pushed as the next job until they are due; finishing early is possible with a warning.
+- Daily kneading is an optional daily record during fermentation (sample procedure).
+- Whey or ingredients can be added to a batch under way; one batch can use several deliveries.
+
+Closing out stock and traceability
+- Leftover, rejected or expired whey is finished as thrown away, animal feed or lost (FR-WHY-13, FR-ALC-07); expired whey reads "Past use-by".
+- Pouches can be sold, given as gift or sample, used, or recorded lost or damaged (FR-SAL-02, FR-INV-03), so a batch reaches "Closed".
+- Every record lists what it was made from and what it went into, each one tap away.
+
+Screens
+- The main button stays above the menu bar (it was hidden on half the screens of a small phone); record pages show their actions before the facts.
+- "Same as usual" can be changed visibly; a single supplier can be changed by adding another.
+- "When was the whey made?" is a choice (this morning, last night...), each storing the oldest age it covers.
+- A reading can be marked "not measured" instead of inventing a number.
+- The review before saving lists every answer; field labels are 15 px; Arabic uses Western digits, Lebanese month names and "كغ"; best-before dates are written as dates; packed kishk references start with PK.
+
+Open decisions for the Food-Safety Lead: the step durations, the daily kneading record and the age choices are sample values.
+
+Checks: `npm test` (163), `npm run test:file-test` (18 browser scenarios), `npm run test:e2e` (20).

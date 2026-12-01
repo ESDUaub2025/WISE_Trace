@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { saveAction, type Snapshot } from '../lib/data';
-import { lotConfig } from '../lib/schedules';
+import { lotConfig, stageProgress } from '../lib/schedules';
 import type { Lot } from '../lib/domain';
 import { demo } from '../lib/api';
 import { fileTesting } from '../testing/file-mode';
@@ -58,7 +58,7 @@ function useNextFor(props: PipelineProps) {
 }
 
 export function StartBatch(props: PipelineProps) {
-  const { t, arabic } = useText();
+  const { t, arabic, amount: amountText } = useText();
   const nextFor = useNextFor(props);
   const name = useNames();
   const whey = usableWhey(props.data, new Date());
@@ -69,15 +69,21 @@ export function StartBatch(props: PipelineProps) {
   );
   // Kept as answers so they survive a reload and a detour to add ingredients, like every other job's answers.
   const first = whey.find((l) => l.id === props.lotId) ?? whey[0];
+  // The amount starts empty: a batch rarely uses a whole delivery, and pressing on must never record it by accident.
+  // "Use all of it" is one tap away.
   const [answers, set] = useAnswers({
     whey: first?.id,
-    amount: first?.available,
     ...Object.fromEntries(groups.map(([type]) => [`ingredient:${type}`, last[type]])),
   });
   // A remembered choice may no longer be usable (used up or expired meanwhile).
   const selected = whey.find((l) => l.id === answers.whey) ?? first;
   const wheyId = selected?.id;
-  const amount = typeof answers.amount === 'number' ? answers.amount : undefined;
+  const amount =
+    props.settings.batch.wheyAmount === 'all_available'
+      ? selected?.available
+      : typeof answers.amount === 'number'
+        ? answers.amount
+        : undefined;
   const setAmount = (value: number | undefined) => set('amount', value);
   const ingredients = Object.fromEntries(
     groups.map(([type]) => [type, answers[`ingredient:${type}`] as number | undefined]),
@@ -103,20 +109,31 @@ export function StartBatch(props: PipelineProps) {
         </Link>
       </Step>
     );
-  if (!whey.length)
+  if (!whey.length) {
+    // Kishk can only start from accepted whey. Point at the delivery that is waiting, instead of a dead end.
+    const waiting = props.data.lots.find((l) => l.type === 'whey' && ['received', 'hold'].includes(l.state));
     return (
       <Step
         title={t('batch')}
         pipeline="batch"
         onClose={props.onClose}
-        action={{
-          label: t('receive'),
-          onClick: () => props.open({ key: 'receive', pipeline: 'receive', overdue: false }),
-        }}
+        action={
+          waiting
+            ? {
+                label: t('decideOn', { name: name(waiting) }),
+                onClick: () =>
+                  props.open({ key: `decide:${waiting.id}`, pipeline: 'decide', lotId: waiting.id, overdue: false }),
+              }
+            : {
+                label: t('receive'),
+                onClick: () => props.open({ key: 'receive', pipeline: 'receive', overdue: false }),
+              }
+        }
       >
-        <p className="s-lead">{t('noWhey')}</p>
+        <p className="s-lead">{t(waiting ? 'noWheyWaiting' : 'noWhey')}</p>
       </Step>
     );
+  }
   const screens: Screen[] = [];
   if (whey.length > 1 || props.settings.batch.wheyAmount === 'all_available')
     screens.push({
@@ -132,14 +149,14 @@ export function StartBatch(props: PipelineProps) {
           value={wheyId}
           onChange={(id) => {
             set('whey', id);
-            setAmount(whey.find((l) => l.id === id)?.available);
+            setAmount(undefined);
             if (!fileTesting && screens.length > 1) setTimeout(next, 180);
           }}
           options={whey.map((l) => ({
             value: l.id,
             label: name(l),
             picture: '🥛',
-            detail: `${l.available} ${l.unit}${l.expires_at ? ' · ' + t('expires', { date: new Date(l.expires_at).toLocaleDateString(arabic ? 'ar-LB' : 'en-GB', { day: 'numeric', month: 'short' }) }) : ''}`,
+            detail: `${amountText(l.available, l.unit)}${l.expires_at ? ' · ' + t('expires', { date: new Date(l.expires_at).toLocaleDateString(arabic ? 'ar-LB-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short' }) }) : ''}`,
           }))}
         />
       ),
@@ -149,7 +166,7 @@ export function StartBatch(props: PipelineProps) {
       id: 'amount',
       title: t('howMuchWhey'),
       summary: () => `${amount ?? '—'} ${selected?.unit ?? ''}`,
-      ready: !!amount && amount > 0 && amount <= (selected?.available ?? 0),
+      ready: amount !== undefined && Number.isFinite(amount) && amount > 0 && amount <= (selected?.available ?? 0),
       body: () => (
         <>
           <p className="s-meta">{name(selected)}</p>
@@ -158,17 +175,21 @@ export function StartBatch(props: PipelineProps) {
             unit={selected?.unit}
             value={amount}
             onChange={setAmount}
-            hint={`${selected?.available ?? 0} ${selected?.unit ?? ''}`}
+            suggestion={selected?.available}
+            suggestionLabel={t('useAllAmount', { value: amountText(selected?.available, selected?.unit) })}
+            hint={t('available', { value: amountText(selected?.available, selected?.unit) })}
           />
           <Problem
             code={
               amount === undefined
                 ? undefined
-                : amount <= 0
-                  ? 'needPositive'
-                  : amount > (selected?.available ?? 0)
-                    ? 'over_allocation'
-                    : undefined
+                : !Number.isFinite(amount)
+                  ? 'needNumber'
+                  : amount <= 0
+                    ? 'needPositive'
+                    : amount > (selected?.available ?? 0)
+                      ? 'over_allocation'
+                      : undefined
             }
           />
         </>
@@ -361,7 +382,7 @@ export function Check(props: PipelineProps) {
           label: flagged ? t('saveAnyway') : t('save'),
           tone: flagged ? 'warning' : 'primary',
           onClick: () => save(true),
-          disabled: value === undefined || (!!checkpoint.required_photo && !photo),
+          disabled: value === undefined || !Number.isFinite(value) || (!!checkpoint.required_photo && !photo),
         }}
       >
         {meta}
@@ -385,7 +406,7 @@ export function Check(props: PipelineProps) {
   // ticking only some items, or pressing "Something's not right", records the unticked ones as not OK.
   const ticked = items.filter((i) => checks[i.key]).length;
   const allTicked = ticked === items.length;
-  const reporting = !allTicked && (problem || ticked > 0);
+  const reporting = items.length ? !allTicked && (problem || ticked > 0) : problem;
   return (
     <Step
       title={title}
@@ -409,7 +430,17 @@ export function Check(props: PipelineProps) {
       secondary={reporting ? undefined : { label: t('notOk'), onClick: () => setProblem(true) }}
     >
       {meta}
-      <p className="s-meta">{t(reporting ? 'checklistProblem' : 'checklistHint')}</p>
+      <p className="s-meta">
+        {t(
+          reporting
+            ? items.length
+              ? 'checklistProblem'
+              : 'singleProblem'
+            : items.length
+              ? 'checklistHint'
+              : 'singleHint',
+        )}
+      </p>
       <div className="s-stack">
         {items.map((i) => (
           <label key={i.key} className="s-toggle">
@@ -446,19 +477,25 @@ export function MoveStage(props: PipelineProps) {
   const current = config.definition.stages.find((s) => s.key === lot.stage);
   const upcoming = nextStage(config, lot);
   if (saved !== null) {
-    const now = props.data.lots.find((l) => l.id === lot.id);
-    const entered = config.definition.stages.find((s) => s.key === now?.stage) ?? upcoming;
+    const now = (saved ?? props.data).lots.find((l) => l.id === lot.id) ?? lot;
+    const entered = config.definition.stages.find((s) => s.key === now.stage) ?? upcoming;
     const following = nextFor(saved, lot.id);
-    // A step takes hours or days. Offering "move on" the moment it starts only invites skipping it,
-    // so the person is told what to do now; a check that is due is still offered straight away.
+    const progress = saved ? stageProgress(saved, now) : undefined;
+    // Same-day steps (preparation, mixing) lead straight on to the next one. A step that takes days
+    // (fermentation, drying) is not offered "move on" the moment it starts: the person is told what to do
+    // and roughly when to come back. A check that is due now is always offered.
+    const longStep = !!progress?.multiDay;
     return (
       <Done
         title={t('stageSaved', { stage: words(entered?.label) })}
-        message={[words(entered?.instructions), following?.job.pipeline === 'stage' ? t('comeBack') : '']
+        message={[
+          words(entered?.instructions),
+          longStep && following?.job.pipeline === 'stage' ? t('takesDays', { days: progress?.days }) : '',
+        ]
           .filter(Boolean)
           .join(' ')}
         onHome={props.onCompleted ?? props.onClose}
-        next={following?.job.pipeline === 'stage' ? undefined : following}
+        next={longStep && following?.job.pipeline === 'stage' ? undefined : following}
       />
     );
   }
@@ -480,6 +517,8 @@ export function MoveStage(props: PipelineProps) {
       setBusy(false);
     }
   }
+  const progress = stageProgress(props.data, lot);
+  const last = upcoming.key === config.definition.stages.at(-1)?.key;
   return (
     <Step
       title={t('finished', { from: words(current?.label) })}
@@ -489,10 +528,19 @@ export function MoveStage(props: PipelineProps) {
       onClose={props.onClose}
       busy={busy}
       error={error}
-      action={{ label: t('startNext', { to: words(upcoming.label) }), onClick: save }}
+      action={{
+        label: last ? t('markReady', { to: words(upcoming.label) }) : t('startNext', { to: words(upcoming.label) }),
+        tone: progress.early ? 'warning' : 'primary',
+        onClick: save,
+      }}
     >
       <p className="s-meta">{name(lot)}</p>
       {current?.instructions && <p className="s-banner">{words(current.instructions)}</p>}
+      {progress.multiDay && (
+        <p className={`s-banner ${progress.early ? 's-warn-banner' : ''}`}>
+          {t(progress.early ? 'stageEarly' : 'stageDay', { day: progress.day, days: progress.days })}
+        </p>
+      )}
       <p className="s-meta">{t('finishWhenDone')}</p>
       <ol className="s-stages">
         {config.definition.stages.map((s) => (
@@ -512,5 +560,131 @@ export function MoveStage(props: PipelineProps) {
         ))}
       </ol>
     </Step>
+  );
+}
+
+/**
+ * Adds whey or an ingredient to a batch that is already under way. Covers whey added during fermentation,
+ * a batch made from several deliveries (PRD FR-ALC-02) and an ingredient forgotten at the start.
+ */
+export function AddInput(props: PipelineProps) {
+  const { t, amount: amountText } = useText();
+  const name = useNames();
+  const batch = props.data.lots.find((l) => l.id === props.lotId);
+  const inputs = [...usableWhey(props.data, new Date()), ...[...ingredientLots(props.data).values()].flat()];
+  const [answers, set] = useAnswers({ input: inputs[0]?.id });
+  const input = inputs.find((l) => l.id === answers.input) ?? inputs[0];
+  const amount = typeof answers.amount === 'number' ? answers.amount : undefined;
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState(''),
+    [saved, setSaved] = useState(false);
+  const label = (l: Lot) => (l.type === 'whey' ? name(l) : String(l.facts.name ?? l.facts.ingredient_type ?? name(l)));
+  if (saved && batch)
+    return <Done title={t('inputAdded')} message={name(batch)} onHome={props.onCompleted ?? props.onClose} />;
+  if (!batch || !['draft', 'in_production'].includes(batch.state))
+    return (
+      <Step title={t('addInput')} pipeline="batch" onClose={props.onClose}>
+        <p className="s-lead">{t('nothingDue')}</p>
+      </Step>
+    );
+  if (!inputs.length)
+    return (
+      <Step
+        title={t('addInput')}
+        pipeline="batch"
+        onClose={props.onClose}
+        action={
+          props.onPrepare ? { label: t('addIngredients'), onClick: () => props.onPrepare!('ingredients') } : undefined
+        }
+      >
+        <p className="s-lead">{t('noInputs')}</p>
+      </Step>
+    );
+  const screens: Screen[] = [
+    {
+      id: 'input',
+      title: t('whatToAdd'),
+      ready: !!input,
+      summary: () => (input ? label(input) : ''),
+      body: () => (
+        <>
+          <p className="s-meta">{name(batch)}</p>
+          <Choices
+            label={t('whatToAdd')}
+            value={input?.id}
+            onChange={(id) => {
+              set('input', id);
+              set('amount', undefined);
+            }}
+            options={inputs.map((l) => ({
+              value: l.id,
+              label: label(l),
+              detail: amountText(l.available, l.unit),
+              picture: l.type === 'whey' ? '🥛' : '🌾',
+            }))}
+          />
+        </>
+      ),
+    },
+    {
+      id: 'amount',
+      title: t('howMuchAdd'),
+      ready: amount !== undefined && Number.isFinite(amount) && amount > 0 && amount <= (input?.available ?? 0),
+      summary: () => `${amount ?? '—'} ${input?.unit ?? ''}`,
+      body: () => (
+        <>
+          <p className="s-meta">{input ? label(input) : ''}</p>
+          <NumberInput
+            label={t('howMuchAdd')}
+            unit={input?.unit}
+            value={amount}
+            onChange={(v) => set('amount', v)}
+            hint={t('available', { value: amountText(input?.available, input?.unit) })}
+          />
+          <Problem
+            code={
+              amount === undefined
+                ? undefined
+                : !Number.isFinite(amount)
+                  ? 'needNumber'
+                  : amount <= 0
+                    ? 'needPositive'
+                    : amount > (input?.available ?? 0)
+                      ? 'over_allocation'
+                      : undefined
+            }
+          />
+        </>
+      ),
+    },
+  ];
+  async function save() {
+    setBusy(true);
+    setError('');
+    try {
+      const id = await saveAction(
+        props.identity,
+        lotConfig(props.data, batch),
+        'allocation',
+        allocationPayload(input!, batch!.id, Number(amount)),
+      );
+      await props.onSaved(id);
+      setSaved(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Runner
+      screens={screens}
+      onClose={props.onClose}
+      onSave={save}
+      saveLabel={t('addInputSave')}
+      busy={busy}
+      error={error}
+      pipeline="batch"
+    />
   );
 }

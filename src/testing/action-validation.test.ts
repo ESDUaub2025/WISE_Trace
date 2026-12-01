@@ -83,17 +83,16 @@ describe('shared testing workflow consistency', () => {
       ),
     ).toBe('allocationUnitMismatch');
   });
-  it('does not treat missing or out-of-range measurements as an acceptance', () => {
-    expect(
-      validateTestAction(
-        [{ ...receipt, payload: { ...receipt.payload, facts: { ph: 7, reception_temperature: 6 } } }],
-        accepted,
-        now,
-      ),
-    ).toBe('reviewOutsideLimits');
-    expect(validateTestAction([{ ...receipt, payload: { ...receipt.payload, facts: { ph: 5 } } }], accepted, now)).toBe(
-      'receptionMeasurementRequired',
-    );
+  it('accepts whey outside the limits or with a missing reading only with a written justification', () => {
+    const outside = [{ ...receipt, payload: { ...receipt.payload, facts: { ph: 7, reception_temperature: 6 } } }];
+    const short = { ...accepted, payload: { ...accepted.payload, reason: 'fine' } };
+    expect(validateTestAction(outside, short, now)).toBe('overrideReasonRequired');
+    expect(validateTestAction(outside, accepted, now)).toBeUndefined();
+    const missing = [{ ...receipt, payload: { ...receipt.payload, facts: { ph: 5 } } }];
+    expect(validateTestAction(missing, short, now)).toBe('overrideReasonRequired');
+  });
+  it('never accepts whey past its age limit, whatever the reason', () => {
+    expect(validateTestAction([receipt], accepted, now + 72 * 3600000)).toBe('wheyNotAccepted');
   });
   it('requires test provenance and a decision reason', () => {
     expect(
@@ -189,5 +188,27 @@ describe('shared testing workflow consistency', () => {
         now,
       ),
     ).toBe('noPackagingMaterial');
+  });
+  it('finishes a delivery only once, and never for more than is left', () => {
+    const finish = (quantity: number) =>
+      event('material_disposition', { lot_id: 'whey', kind: 'disposed', quantity, close_lot: true });
+    expect(validateTestAction([receipt, accepted, batch], finish(81), now)).toBe('over_allocation');
+    expect(validateTestAction([receipt, accepted, batch], finish(80), now)).toBeUndefined();
+    expect(validateTestAction([receipt, accepted, batch, finish(80)], finish(1), now)).toBe('lotClosed');
+    expect(
+      validateTestAction([receipt], event('material_disposition', { lot_id: 'whey', kind: 'eaten', quantity: 1 }), now),
+    ).toBe('fileInvalidRecord');
+  });
+  it('lets released pouches be given away, used or recorded as lost, within the stock', () => {
+    const history = [receipt, accepted, batch, material, packed, ...checks, release];
+    const out = (transaction_type: string, quantity: number) =>
+      event('sale', { packaging_lot_id: 'packed', quantity, transaction_type });
+    expect(validateTestAction(history, out('donation', 2), now)).toBeUndefined();
+    expect(validateTestAction(history, out('internal_use', 1), now)).toBeUndefined();
+    expect(validateTestAction(history, out('barter', 1), now)).toBe('fileInvalidRecord');
+    const lost = (quantity: number) => event('movement', { lot_id: 'packed', type: 'lost', quantity: -quantity });
+    expect(validateTestAction(history, lost(3), now)).toBeUndefined();
+    expect(validateTestAction(history, lost(11), now)).toBe('saleExceedsStock');
+    expect(validateTestAction([...history, lost(10)], out('sale', 1), now)).toBe('saleExceedsStock');
   });
 });

@@ -1,0 +1,70 @@
+{
+  "node": "CMP_GOOGLE_FILE_BACKEND",
+  "evidence_id": "e4f5dd4de81e44bdbc58e123d69fa21c",
+  "result": "PASS",
+  "started_at": "2026-12-01T10:46:40+00:00",
+  "finished_at": "2026-12-01T10:46:41+00:00",
+  "git": {
+    "available": true,
+    "commit": "9c587ceb68206b9e35ccd4e74472e1c342eade79",
+    "short_commit": "9c587ceb6820",
+    "branch": "master",
+    "dirty": true,
+    "worktree": "D:\\Programing\\WISE_Trace",
+    "linked_worktree": false,
+    "git_common_dir": "D:\\Programing\\WISE_Trace\\.git"
+  },
+  "self_fingerprint": "sha256:41275e1aad7cf1a94c477a9a7557a301231df41d162fdb58416703106a6eacd6",
+  "dep_fingerprint": "sha256:b78b473e733eacde44db4df4b21de8e4161f41c8e89a48f13f30cadc726b3f2d",
+  "artifacts": [
+    {
+      "path": "deploy/google-file-backend/Code.gs",
+      "hash": "b9233f77b42e0def3c66b7dd5061c133ab68d1339e3e180c6e9b6f72ec9d4c2e"
+    },
+    {
+      "path": "deploy/google-file-backend/README.md",
+      "hash": "32cace82a14e20eaa747a096c65f43d8f1e1d32f9203a73c7eac47415b987e90"
+    },
+    {
+      "path": "deploy/google-file-backend/backend.test.mjs",
+      "hash": "5816d3d5163bd3aab1349860be3c791d0501e755f390546547df8ac48ac6a8fd"
+    },
+    {
+      "path": "deploy/google-file-backend/config.json",
+      "hash": "50ea31d777a2418d6463c1d7f9457822a1db2e445658e08e47d04e9f8721c9e6"
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "F_DEPLOY_GOOGLE_FILE_BACKEND_BACKEND_TEST_MJS",
+      "fingerprint": "sha256:8fe58a1e5d43c1acc42fd5ebe4b42b33edf745b8e04b4fe195dbfc39ba188420"
+    }
+  ],
+  "checks": [
+    {
+      "kind": "required_file",
+      "name": "deploy/google-file-backend/Code.gs",
+      "ok": true,
+      "detail": "1 file(s) matched"
+    },
+    {
+      "kind": "required_file",
+      "name": "deploy/google-file-backend/README.md",
+      "ok": true,
+      "detail": "1 file(s) matched"
+    },
+    {
+      "kind": "command",
+      "name": "file-backend-security-and-updates",
+      "ok": true,
+      "detail": "exit 0",
+      "run": "node --test deploy/google-file-backend/backend.test.mjs",
+      "exit_code": 0,
+      "duration_s": 0.203,
+      "stdout_digest": "sha256:77fbc67f23855a7abb7bb07549565315000416d16e06aca99f4f2a7cf9aba3f2",
+      "output_tail": "\u00e2\u0153\u201d a new setup is private and empty; choosing a name creates/reopens one account without secrets (6.396ms)\n\u00e2\u0153\u201d first use clears legacy users and records exactly once (1.4338ms)\n\u00e2\u0153\u201d validates names and refuses unregistered requests and public reset actions (2.4581ms)\n\u00e2\u0153\u201d new users share changes; versions prevent overwriting another save (1.7442ms)\n\u00e2\u0153\u201d owner reset removes all users/data and rejects an old browser workspace (0.9641ms)\n\u00e2\u0153\u201d invalid and oversized writes and busy locks cannot change the file (1.5718ms)\n\u00e2\u201e\u00b9 tests 6\n\u00e2\u201e\u00b9 suites 0\n\u00e2\u201e\u00b9 pass 6\n\u00e2\u201e\u00b9 fail 0\n\u00e2\u201e\u00b9 cancelled 0\n\u00e2\u201e\u00b9 skipped 0\n\u00e2\u201e\u00b9 todo 0\n\u00e2\u201e\u00b9 duration_ms 110.1567\n"
+    }
+  ],
+  "actor": "cli",
+  "tool_version": "0.3.0"
+}

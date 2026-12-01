@@ -17,7 +17,7 @@ async function signIn(page: Page, username = 'rima', query = '') {
 const title = (page: Page) => page.locator('h1, .s-bubble strong#s-step-title').last();
 /** The procedure's two readings, in screen order: pH, then temperature. */
 async function readings(page: Page, ph: string, temperature: string) {
-  const boxes = page.getByRole('spinbutton');
+  const boxes = page.locator('.s-step input[inputmode=decimal]');
   await boxes.nth(0).fill(ph);
   await boxes.nth(1).fill(temperature);
 }
@@ -37,7 +37,7 @@ async function receiveWhey(page: Page, ph = '5.2', temperature = '6') {
     }
     if (heading === "Today's readings") {
       await readings(page, ph, temperature);
-    } else if (heading === 'How much whey?') await page.getByRole('spinbutton').fill('60');
+    } else if (heading === 'How much whey?') await page.locator('.s-step input[inputmode=decimal]').fill('60');
     else if (
       (await page.getByRole('radiogroup').count()) === 1 &&
       !(await page.locator('[role=radio][aria-checked=true]').count())

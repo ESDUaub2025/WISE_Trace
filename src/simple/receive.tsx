@@ -8,7 +8,7 @@ import { answerSources, receiptAnswers, rememberedReceipt, resolveQuestions, sta
 import { decisionPlan, receiptPayload, rememberedEquipment, suggestDecision } from './payloads';
 import { canDecide, canReceiveWhey, canRecord } from './access';
 import { Problem, Runner, useQuestionScreens, type PipelineProps, type Screen } from './flow';
-import { Choices, Done, NumberInput, Step, useAnswers } from './ui';
+import { Choices, Done, NumberInput, Step, useAnswerLabel, useAnswers } from './ui';
 import { useNames } from './context';
 import { useText } from './text';
 import { fileTesting } from '../testing/file-mode';
@@ -79,7 +79,13 @@ export function Receive(props: PipelineProps) {
       key={supplier.id}
       {...props}
       supplier={supplier}
-      onChangeSupplier={suppliers.length > 1 ? () => setChosen(false) : undefined}
+      onChangeSupplier={
+        suppliers.length > 1
+          ? () => setChosen(false)
+          : props.onPrepare
+            ? () => props.onPrepare!('supplier') // the only supplier: adding another is the way to change it
+            : undefined
+      }
     />
   );
 }
@@ -89,7 +95,8 @@ function ReceiveFrom({
   onChangeSupplier,
   ...props
 }: PipelineProps & { supplier: Supplier; onChangeSupplier?: () => void }) {
-  const { t } = useText();
+  const { t, words, amount } = useText();
+  const answerLabel = useAnswerLabel();
   const { w } = useWorkerText();
   const questions = props.settings.questions.receive;
   const rules = props.data.config.definition.reception_measurements ?? [];
@@ -107,7 +114,7 @@ function ReceiveFrom({
   const [answers, set] = useAnswers(startingAnswers(resolved), supplier.id);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
-    [saved, setSaved] = useState(false);
+    [saved, setSaved] = useState<string | null>(null);
   const screens: Screen[] = [
     ...useQuestionScreens({ resolved, answers, set, suggestions, usualTitle: t('usualFrom', { name: supplier.name }) }),
   ];
@@ -126,7 +133,11 @@ function ReceiveFrom({
         hint: 'readings',
         help: t('help_readings'),
         ready: rules.every(
-          (rule) => (!rule.required || answers[rule.key] !== undefined) && !implausible(rule, answers[rule.key]),
+          (rule) =>
+            answers[rule.key] === 'not_measured' ||
+            ((!rule.required || Number.isFinite(answers[rule.key])) &&
+              (answers[rule.key] === undefined || Number.isFinite(answers[rule.key])) &&
+              !implausible(rule, answers[rule.key])),
         ),
         summary: () =>
           rules
@@ -144,6 +155,7 @@ function ReceiveFrom({
                 label={readingLabel(rule)}
                 value={answers[rule.key]}
                 onChange={(v) => set(rule.key, v)}
+                onNotMeasured={(off) => set(rule.key, off ? 'not_measured' : undefined)}
                 autoFocus={i === 0}
               />
             ))}
@@ -167,17 +179,27 @@ function ReceiveFrom({
             </div>
             <div>
               <dt>{w('amount')}</dt>
-              <dd>
-                {String(answers.quantity ?? '')} {String(answers.unit ?? 'kg')}
-              </dd>
+              <dd>{amount(answers.quantity, String(answers.unit ?? 'kg'))}</dd>
             </div>
+            {questions
+              .filter(
+                (q) => !['quantity', 'unit'].includes(q.key) && answers[q.key] !== undefined && answers[q.key] !== '',
+              )
+              .map((q) => (
+                <div key={q.key}>
+                  <dt>{words(q.label)}</dt>
+                  <dd>{answerLabel(q, answers[q.key])}</dd>
+                </div>
+              ))}
             {rules
               .filter((r) => answers[r.key] !== undefined)
               .map((r) => (
                 <div key={r.key}>
                   <dt>{readingLabel(r)}</dt>
                   <dd>
-                    {String(answers[r.key])} {measurementUnit(r)}
+                    {answers[r.key] === 'not_measured'
+                      ? t('notMeasuredShort')
+                      : `${String(answers[r.key])} ${measurementUnit(r)}`}
                   </dd>
                 </div>
               ))}
@@ -208,7 +230,7 @@ function ReceiveFrom({
       await props.onSaved(id);
       if (props.settings.decideAfterReceive && canDecide(props.identity, { type: 'whey' }))
         props.open({ key: `decide:${id}`, pipeline: 'decide', lotId: id, overdue: false });
-      else setSaved(true);
+      else setSaved(id);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'error');
     } finally {
@@ -216,7 +238,18 @@ function ReceiveFrom({
     }
   }
   if (saved)
-    return (
+    return canDecide(props.identity, { type: 'whey' }) ? (
+      // The decision can wait: the delivery is kept and waits on Today (tester feedback, November 2026).
+      <Done
+        title={t('receiptSaved')}
+        message={t('decideLaterNote')}
+        onHome={props.onCompleted ?? props.onClose}
+        next={{
+          label: t('decideNow'),
+          onClick: () => props.open({ key: `decide:${saved}`, pipeline: 'decide', lotId: saved, overdue: false }),
+        }}
+      />
+    ) : (
       <Done title={t('receiptSaved')} message={t('supervisorDecides')} onHome={props.onCompleted ?? props.onClose} />
     );
   const first = screens[0];
@@ -238,15 +271,28 @@ function Reading({
   label,
   value,
   onChange,
+  onNotMeasured,
   autoFocus,
 }: {
   rule: ReceptionMeasurement;
   label: string;
   value: unknown;
   onChange: (value: number | undefined) => void;
+  /** No meter today: the reading is recorded as missing and the delivery is flagged, instead of a made-up number. */
+  onNotMeasured: (notMeasured: boolean) => void;
   autoFocus: boolean;
 }) {
   const { t } = useText();
+  if (value === 'not_measured')
+    return (
+      <div className="s-number">
+        <span className="s-field-label">{label}</span>
+        <p className="s-banner s-warn-banner">{t('notMeasuredNote')}</p>
+        <button type="button" className="s-suggestion s-not-measured" onClick={() => onNotMeasured(false)}>
+          {t('measureAfterAll')}
+        </button>
+      </div>
+    );
   const unit = measurementUnit(rule);
   const number = typeof value === 'number' ? value : undefined;
   const outside =
@@ -267,7 +313,20 @@ function Reading({
             : undefined
         }
       />
-      <Problem code={implausible(rule, value) ? 'implausibleMeasurement' : undefined} />
+      {value === undefined && (
+        <button type="button" className="s-suggestion s-not-measured" onClick={() => onNotMeasured(true)}>
+          {t('notMeasured')}
+        </button>
+      )}
+      <Problem
+        code={
+          typeof value === 'number' && Number.isNaN(value)
+            ? 'needNumber'
+            : implausible(rule, value)
+              ? 'implausibleMeasurement'
+              : undefined
+        }
+      />
     </>
   );
 }

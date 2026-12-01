@@ -49,6 +49,7 @@ export const demoConfig: Config = {
       {
         key: 'preparation',
         label: { en: 'Preparation', ar: 'التحضير' },
+        expected_hours: 4,
         instructions: {
           en: 'Clean and prepare the area and equipment, weigh the ingredients, then complete the hygiene check.',
           ar: 'نظّف وجهّز المكان والمعدات، وزِن المكونات، ثم أكمل فحص النظافة.',
@@ -57,6 +58,7 @@ export const demoConfig: Config = {
       {
         key: 'mixing',
         label: { en: 'Mixing', ar: 'الخلط' },
+        expected_hours: 4,
         instructions: {
           en: 'Mix the whey with the bulgur and salt until even, then cover the container.',
           ar: 'اخلط المصل مع البرغل والملح حتى يتجانس الخليط، ثم غطِّ الوعاء.',
@@ -65,14 +67,17 @@ export const demoConfig: Config = {
       {
         key: 'fermentation',
         label: { en: 'Fermentation', ar: 'التخمير' },
+        // Lebanese practice: about 6-9 days with daily kneading (see docs/WORKER_REVAMP.md, sources).
+        expected_hours: 168,
         instructions: {
-          en: 'Leave the mix to ferment in a clean, covered container, kneading it as your procedure says. This usually takes several days.',
-          ar: 'اترك الخليط ليتخمر في وعاء نظيف ومغطى، واعجنه كما يحدد الإجراء. يستغرق ذلك عادة عدة أيام.',
+          en: 'Keep the mix covered in a clean container. Knead it once a day and record it. If your procedure adds more whey during these days, use "Add whey or ingredients".',
+          ar: 'أبقِ الخليط مغطى في وعاء نظيف. اعجنه مرة في اليوم وسجّل ذلك. إذا كان الإجراء يضيف مصلاً خلال هذه الأيام، استخدم "إضافة مصل أو مكونات".',
         },
       },
       {
         key: 'drying',
         label: { en: 'Drying', ar: 'التجفيف' },
+        expected_hours: 120,
         instructions: {
           en: 'Spread the kishk in thin layers to dry, protected from dust and insects, and record the drying check.',
           ar: 'افرد الكشك بطبقات رقيقة ليجف، محمياً من الغبار والحشرات، وسجّل فحص التجفيف.',
@@ -81,6 +86,7 @@ export const demoConfig: Config = {
       {
         key: 'grinding',
         label: { en: 'Grinding & sieving', ar: 'الطحن والنخل' },
+        expected_hours: 8,
         instructions: {
           en: 'When the kishk is fully dry, grind it and sieve it into clean containers.',
           ar: 'عندما يجف الكشك تماماً، اطحنه وانخله في أوعية نظيفة.',
@@ -113,6 +119,16 @@ export const demoConfig: Config = {
         ],
         label: { en: 'Pre-production hygiene', ar: 'النظافة قبل الإنتاج' },
         required: true,
+      },
+      {
+        // Optional and repeating: it guides the daily work and leaves a record, but never blocks the next step.
+        key: 'kneading',
+        stage: 'fermentation',
+        label: { en: 'Daily kneading', ar: 'العجن اليومي' },
+        response_type: 'boolean',
+        required: false,
+        interval_hours: 24,
+        severity: 'minor',
       },
       {
         key: 'drying_temperature',

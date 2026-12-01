@@ -2506,6 +2506,14 @@
     },
     {
       "source": "src/lib/data.ts",
+      "target": "src/lib/receipts.ts",
+      "import": "./receipts",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/lib/data.ts",
       "target": "src/lib/learning-demo.ts",
       "import": "./learning-demo",
       "line": null,
@@ -4234,6 +4242,14 @@
     },
     {
       "source": "src/simple/sales.tsx",
+      "target": "src/simple/settings.ts",
+      "import": "./settings",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/simple/sales.tsx",
       "target": "src/simple/context.tsx",
       "import": "./context",
       "line": null,
@@ -4244,6 +4260,22 @@
       "source": "src/simple/sales.tsx",
       "target": "src/simple/text.ts",
       "import": "./text",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/simple/sales.tsx",
+      "target": "src/lib/format.ts",
+      "import": "../lib/format",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/simple/sales.tsx",
+      "target": "src/i18n/index.ts",
+      "import": "../i18n",
       "line": null,
       "resolver": "projectgraph.imports.v1",
       "confidence": "medium"
@@ -4356,6 +4388,14 @@
       "source": "src/simple/ui.tsx",
       "target": "src/lib/media.ts",
       "import": "../lib/media",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/simple/ui.tsx",
+      "target": "src/lib/format.ts",
+      "import": "../lib/format",
       "line": null,
       "resolver": "projectgraph.imports.v1",
       "confidence": "medium"
@@ -4481,6 +4521,14 @@
       "confidence": "medium"
     },
     {
+      "source": "src/testing/action-validation.ts",
+      "target": "src/lib/receipts.ts",
+      "import": "../lib/receipts",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
       "source": "src/testing/batch-status.test.ts",
       "target": "src/simple/fixtures.test-helpers.ts",
       "import": "../simple/fixtures.test-helpers",
@@ -4593,6 +4641,62 @@
       "confidence": "medium"
     },
     {
+      "source": "src/worker/CloseLot.tsx",
+      "target": "src/lib/data.ts",
+      "import": "../lib/data",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/CloseLot.tsx",
+      "target": "src/lib/schedules.ts",
+      "import": "../lib/schedules",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/CloseLot.tsx",
+      "target": "src/simple/flow.tsx",
+      "import": "../simple/flow",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/CloseLot.tsx",
+      "target": "src/simple/ui.tsx",
+      "import": "../simple/ui",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/CloseLot.tsx",
+      "target": "src/simple/context.tsx",
+      "import": "../simple/context",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/CloseLot.tsx",
+      "target": "src/simple/text.ts",
+      "import": "../simple/text",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/CloseLot.tsx",
+      "target": "src/worker/copy.ts",
+      "import": "./copy",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
       "source": "src/worker/PendingChanges.tsx",
       "target": "src/offline/db.ts",
       "import": "../offline/db",
@@ -4676,6 +4780,14 @@
       "source": "src/worker/Preparation.tsx",
       "target": "src/worker/copy.ts",
       "import": "./copy",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/Preparation.tsx",
+      "target": "src/lib/format.ts",
+      "import": "../lib/format",
       "line": null,
       "resolver": "projectgraph.imports.v1",
       "confidence": "medium"
@@ -4892,6 +5004,14 @@
       "source": "src/worker/WorkerWorkspace.tsx",
       "target": "src/worker/Preparation.tsx",
       "import": "./Preparation",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/WorkerWorkspace.tsx",
+      "target": "src/worker/CloseLot.tsx",
+      "import": "./CloseLot",
       "line": null,
       "resolver": "projectgraph.imports.v1",
       "confidence": "medium"
@@ -6745,6 +6865,11 @@
       "candidates": []
     },
     {
+      "file": "src/worker/CloseLot.tsx",
+      "import": "react",
+      "candidates": []
+    },
+    {
       "file": "src/worker/PendingChanges.tsx",
       "import": "react",
       "candidates": []
@@ -7516,8 +7641,11 @@
     "src/lib/format.test.ts": [],
     "src/lib/format.ts": [
       "digitSystem",
+      "formatDay",
       "formatLocalDate",
-      "formatNumber"
+      "formatNumber",
+      "localeFor",
+      "parseTypedNumber"
     ],
     "src/lib/labels.test.ts": [],
     "src/lib/labels.ts": [
@@ -7539,9 +7667,12 @@
     "src/lib/overlay.test.ts": [],
     "src/lib/receipts.test.ts": [],
     "src/lib/receipts.ts": [
+      "ReceptionIssue",
       "measurementUnit",
       "receiptField",
-      "receiptMeasurements"
+      "receiptMeasurements",
+      "receptionIssues",
+      "wheyAge"
     ],
     "src/lib/reports.ts": [
       "downloadReport"
@@ -7551,6 +7682,7 @@
       "checkpointReview",
       "localProductionTasks",
       "lotConfig",
+      "stageProgress",
       "stageTimeline"
     ],
     "src/lib/snapshot-lock.test.ts": [],
@@ -7808,7 +7940,9 @@
       "NameWords",
       "dayLabel",
       "dayOf",
-      "friendlyName"
+      "friendlyName",
+      "localeOf",
+      "madeAt"
     ],
     "src/simple/payloads.test.ts": [],
     "src/simple/payloads.ts": [
@@ -7823,7 +7957,9 @@
       "decisionPlan",
       "ingredientLots",
       "isLastStage",
+      "isSale",
       "lastIngredientAmounts",
+      "lossPayload",
       "nextStage",
       "outOfRange",
       "packableBatches",
@@ -7839,9 +7975,11 @@
       "usableWhey"
     ],
     "src/simple/production.tsx": [
+      "AddInput",
       "Check",
       "MoveStage",
       "StartBatch",
+      "label",
       "save",
       "setAmount",
       "trained",
@@ -7865,7 +8003,9 @@
       "Sell",
       "lotScreen",
       "round",
-      "save"
+      "save",
+      "shown",
+      "withUnit"
     ],
     "src/simple/settings.test.ts": [],
     "src/simple/settings.ts": [
@@ -7934,6 +8074,9 @@
     ],
     "src/testing/action-validation.test.ts": [
       "event",
+      "finish",
+      "lost",
+      "out",
       "pack",
       "stop"
     ],
@@ -7980,6 +8123,10 @@
       "signInToFile"
     ],
     "src/testing/file-mode.ts": [],
+    "src/worker/CloseLot.tsx": [
+      "CloseLot",
+      "save"
+    ],
     "src/worker/PendingChanges.tsx": [
       "PendingChanges",
       "discard"
@@ -7993,6 +8140,7 @@
       "DeliveryChecks",
       "Fact",
       "History",
+      "Linked",
       "Problem",
       "RecordScreen",
       "Refresh",
@@ -8001,6 +8149,9 @@
       "WorkDetail",
       "WorkSummary",
       "describe",
+      "find",
+      "label",
+      "row",
       "run",
       "save",
       "useSave"
@@ -8033,17 +8184,24 @@
       "evidenceText",
       "jobWord",
       "lotStatus",
+      "needsClosing",
       "nextJob",
       "openProblems",
       "personName",
-      "taskPath"
+      "taskPath",
+      "unitText",
+      "waitingOnTime"
     ],
     "tests/file-testing.spec.ts": [
+      "Rec",
       "RecordEntry",
       "accept",
       "addSupplier",
+      "all",
       "connect",
       "epoch",
+      "inView",
+      "out",
       "receive",
       "service",
       "signIn"
@@ -8106,7 +8264,7 @@
     "vitest.config.ts": []
   },
   "truncated": false,
-  "scanned_files": 217,
+  "scanned_files": 218,
   "unsupported_files": [
     "server/db/bootstrap.sql",
     "server/migrations/202610060001_foundation.sql",
@@ -8468,23 +8626,23 @@
     "src/lib/checkpoint-review.test.ts": "11ed10282ecad3d4f4d49daa20b2e0cf48045a6f1e5daa1113a0b93106bf949a",
     "src/lib/config-files.test.ts": "ecdde6087bd487fd7a55470fe22ac177b9e947604b2911d4ccbbddc00152b6fe",
     "src/lib/config-files.ts": "11b3ca910e70f727787ba06b1aa18f01212b6641e1ac4e57c8b94b07a98632b3",
-    "src/lib/data.ts": "1c1fdaa6768a86f6717b172d5b190d2327295385049e91c98e243ab237e0dd7b",
-    "src/lib/demo.ts": "53584221bbdf1055be67dc63e2cf8d5a03491963dc3f0bbf12e62ad61b314b48",
+    "src/lib/data.ts": "232223d391c36b5bc8049f5d4e6fe81f04148f3c8ffd7783a5b247b7c2bd296a",
+    "src/lib/demo.ts": "690d87b11a40aaadfff87f2072ab804824d8f87bc48aff96fc21f522bd68ddd5",
     "src/lib/dev-origin.ts": "79fbde3a9247bc8194e898692d68dcbc48276ac71d54777afd9d647606a90708",
     "src/lib/domain.test.ts": "cb43dfa88ac3fe86ea07c67cb626382cbb2e4c8609589b9a5e0e238cab2b76c3",
-    "src/lib/domain.ts": "b2ecb7e7c5a692d49b1b131bdd0724c7a9bcc6382d5aa199a0a2511f10a0e412",
-    "src/lib/format.test.ts": "5a77ee6fe8a97bdac596a0818812606f09bcd93e244db900cf189689293bdfcc",
-    "src/lib/format.ts": "0c1d95b590b533605b8cda797803d9a01795a7ce9eb4fef0ed2369e351239819",
+    "src/lib/domain.ts": "543accff2233221ebab58d20b282422de53ab8fdf090aec00467aec0ca29b0a0",
+    "src/lib/format.test.ts": "bc4f0c7dde8e2188544dafb32bccd04e77db15515d28bb6754e1667964505a9b",
+    "src/lib/format.ts": "e867a604410f2e5274c0c374c35ea698b5ec44130de380c09d4981d254bf606a",
     "src/lib/labels.test.ts": "9880cccdb1b2a47e33c060f9639b92432ba1de439b8a5cee7cb2af1dfbea9b87",
     "src/lib/labels.ts": "09d4bade2265937f5a962e7e858cebdc5e7be543474b24715a178155009d953d",
     "src/lib/learning-demo.ts": "eb23cb2b647ab2ceb242721bca20473ca7d1938895a810fd04070c60888a9303",
     "src/lib/media.ts": "6f54d1a5e2682befefa95b70c35dff3f07c5dae5943087f9222b3e8a2863e71d",
     "src/lib/overlay.test.ts": "7d2c1eabc99de53fe96456a4195cbf0511e45e7442c07e0c93c52976bb7cc65e",
     "src/lib/receipts.test.ts": "e0e52127498660a9a3de4eebd4cde6471b6931bd5fa497ec62e0c7890177afad",
-    "src/lib/receipts.ts": "033f52687e2fbe5a5624fb33f6f982dcaf191e3315f4ead55fdaa188becffd68",
+    "src/lib/receipts.ts": "fa350881436c753595652ae96febd4c27a00c7899612999d55fcccd772eb26dd",
     "src/lib/reports.ts": "5d20111fac38c3b7fa13c6c0a26912789a61b1a1eacbcc24931b21f51ad0d1be",
     "src/lib/schedules.test.ts": "c7acfd97923d97935fe7077f910edb807086d2b67f51473c880dad2e5c4f46a1",
-    "src/lib/schedules.ts": "0df4845391316d09b79dee2682ced81f35924bc2c7b2268b21b7ef29639a1ae5",
+    "src/lib/schedules.ts": "96e7039f317cbfd4dcfe533ee2f7d736bfbcd8741281e4fd6cced1c6f1eff407",
     "src/lib/snapshot-lock.test.ts": "4950eb4fdf085c36deb60b47588ef2534c761622064ffd958bb25946b381b193",
     "src/lib/snapshot-sync.test.ts": "7283e159a42b5bb6005823e554ec43bafa47e0ab13e404e1246b117e7a881a42",
     "src/lib/snapshot-sync.ts": "5576bcb9ea53aa4abd4f0f286e1e0a3bf9882a6e25bec1fde8e180989aa6ba3f",
@@ -8512,49 +8670,50 @@
     "src/simple/SimpleWorkspace.tsx": "6ac7a76ddae4e0bdcaa0629bb3c9122a6c72902689369dcca831d602a55c2812",
     "src/simple/access.ts": "c8d16ef5c431404fae1973146303b711e38ca979c236594da8564b2f6891da32",
     "src/simple/context.tsx": "cd1ef1354eca13afa3ecf0d4ef987956da97092ede7137426dc9de1b5cde1a1b",
-    "src/simple/first-time.test.ts": "0335a082686002832b9e57bcd769130e73890b4382da5656253fcd8df76228e3",
+    "src/simple/first-time.test.ts": "75433f9435b4253552a653a957af56b3dd35e95bf85ea29aec8e837c906913cb",
     "src/simple/fixtures.test-helpers.ts": "73ed73140d880fab00cd753c32b5cae3e742ad4025f0f1e1a9c3ce40f7d90ede",
-    "src/simple/flow.tsx": "755536f888f9155cca8afffead3e15d2abf9ed208a3e8d15963887a7a3a520c6",
+    "src/simple/flow.tsx": "9f42638fe146739c7d02b3ea56295d9cec09b03cae5b0c4867c0580567fd48dc",
     "src/simple/home.tsx": "e1f52b2b9fd19e72c503906a682f25ba2ef8e809b81a9f165e968ad79e02a6ce",
     "src/simple/jobs.test.ts": "053e9dd238f4d11b71ecf86f8c4224277579cee278b808973752e96abfb2867b",
     "src/simple/jobs.ts": "d8578f86a6ab3ef2fe2d71936652743188569a66e7c85d5b152369f636b1c8db",
-    "src/simple/levels.test.ts": "46386eceb70489bb26d50bc8c50141df11cf1772e6c99d65a5dd2831fcb67f8f",
+    "src/simple/levels.test.ts": "af76b5087d5cc928e76c2a7e6b4b760d294413cee948a09100aa891d82727150",
     "src/simple/levels.ts": "46778e908f7fc3ee3b418c1c152bc13d69e5f51622a62666db3b4eb82057aa9a",
-    "src/simple/memory.test.ts": "094d93183fcb8deff599cbe6b2d0a710420a07e8f01bfb5ce6a42f95de510755",
+    "src/simple/memory.test.ts": "6df0cdf24f1646c55a624a1666abde790bf2e9846f1f55c34ee2b7608ef69d3e",
     "src/simple/memory.ts": "65cd74fb6dca26e0dd11ab7415fafa6b79e66f6d612d366c51725e520c6bfa13",
-    "src/simple/names.ts": "ef71a9192e7930faa5c58371ea99e57ce615246f74624d247ad2e56bf64ec2f7",
+    "src/simple/names.ts": "d67b0ce8bba8a5c6c500124484db9470454d31095d5fb7486eff08c41c8461cb",
     "src/simple/payloads.test.ts": "39ece541966e29db1c19dd5009295e32aff1eb4b3c94136fbab38057c12aa56e",
-    "src/simple/payloads.ts": "5b392491f084c074ad1f119701d1663d7c810d9331a21e47fd61acbbf23fbccf",
-    "src/simple/production.tsx": "cb4a43513c8a8d3d7a11318f7590072e90cb787ea68137d0d292b258dc6bde1a",
-    "src/simple/receive.tsx": "830f9d0b9c628f060bf86e20709a3899b4611121829e15d87e88e0d40a11fefe",
-    "src/simple/sales.tsx": "58d418eb2ae1556a520a6735583fb4014fbabc3487902de39135263d72aceb10",
+    "src/simple/payloads.ts": "e91c800694ca23921f23f02ab909f7639b1dc7c86b93355c78131c9100b2a5fe",
+    "src/simple/production.tsx": "3577bb617781b2ce7608aae068f72dca968eb5f2f059b84f4e74bf451bf5e417",
+    "src/simple/receive.tsx": "d38230e3b4e1c0e3d5ec190f33fc8b9fb69f3a184dcd12a2f1e7b4eff92a106a",
+    "src/simple/sales.tsx": "3e07ae96b32dc1cf5ff6ad27b027a754a52b6fc78589dfa7776c3b7d2867a4a4",
     "src/simple/settings.test.ts": "578be6a3855b7c9ade00650c824a2827a58e0b410b834a20f553ae990f16f27b",
-    "src/simple/settings.ts": "3aa7f7a98db21eec47d6600374cc167f732ac95f17d4595da45699db968e1fe8",
+    "src/simple/settings.ts": "a32be0fde4d4f40989ca18aba970f29cb7541e314323a33424e1c859a92dfc7d",
     "src/simple/setup.tsx": "40999eac671b29c5622146778a1bcf5191cb85fe63ed1a2b597f0e7abf0ed542",
-    "src/simple/text.ts": "abc161a964b41ba080424687ec773895e57a4db1297fe9b5053fdb140b15431f",
-    "src/simple/ui.tsx": "4bb20f9774bff520d2614b42f7606701db00fe2606cbec9d6ebef5217149bafe",
+    "src/simple/text.ts": "ae0f5c91a3f7cfd3f83fab1d76d668bdb68158a79d575560bae6d42148a4191b",
+    "src/simple/ui.tsx": "f9a9a61b62f1f6eba55fc9dcf3d8788ec4131173fed396748302e14f654dcb13",
     "src/simple/voice.ts": "1252f9922b99e5e56859b0ac5959fbd840aca8d205a8fdcfc3b546e2b4d1b406",
     "src/simple/words.test.ts": "de2b10b04f9e761b494a187f51f40d26868d6e84055e120bf0f27b2b5ff8a566",
-    "src/simple/words.ts": "42fa7f02ef5126f17088acc5de110b0553b1c1055c7d31836a7a2ffb01ee6a1d",
+    "src/simple/words.ts": "b81d678f3f4c6873bf32ad4fb8dd425731912296e4adcbd1ab4a70394525144a",
     "src/test-setup.ts": "b49fd5d5843c0fc5362222331c9848c9bc0f56fbe08dccadc27b9c227b9875d9",
     "src/testing/FileSignIn.tsx": "f34ca025064ade62c13457addedcb25fa248edc1b087edb3880c04bbada9fe36",
-    "src/testing/action-validation.test.ts": "75dc62ee8fc3d03b664d2248692ec6bdab01dd67a7c1d73653bb8d5115492380",
-    "src/testing/action-validation.ts": "0016cb58114327402b0f2565272c69d6f43770072cb4ecccae2dff8b915fbddd",
+    "src/testing/action-validation.test.ts": "4dfa0b3d31dece0b39396d3bbcf9e221cfc7afcbfef82fb7bd139b3d60191226",
+    "src/testing/action-validation.ts": "d53fb0d75f7c936d28e12f477508211ee86f7cf8a01c1b300de8100e72609b46",
     "src/testing/batch-status.test.ts": "12204a52d509e7001cc8a9f7eab8f5f0ef02a1b56f18462f49f2c1fcdc966cf8",
     "src/testing/batch-status.ts": "94182d1b26187221d0b89c79ecd728df211d67512b746780c999dd191ae286e1",
     "src/testing/empty-workspace.ts": "5c53199a28fb988fb9ff00f87bc82638f540540841bada8ef0455cc7ebfcb860",
     "src/testing/file-backend.test.ts": "22112fdd42a56aa5a202a3294e9644b5c4f9515c4ba3dd19f0ced48c745b9477",
     "src/testing/file-backend.ts": "019b0eaa4438d25c221994997a79d5f2a95551f00fbae7a3586cafd556695587",
     "src/testing/file-mode.ts": "200176ac4cbc6f913cabcc49e6d1d0423ab88e791f5a1124873703b832909290",
+    "src/worker/CloseLot.tsx": "895867c0b509173b5e6e261ea21c24b0a8e3746a3e854f7cd50ee63a9967d81b",
     "src/worker/PendingChanges.tsx": "ef7af774656edbace08d88e4b1f31d353d3ed43c55540ef8c48471c950571a97",
-    "src/worker/Preparation.tsx": "e0b4d0cb66d5be3846e986e6fd5ea87d72ebfa24940ec8174cadb4f6d86de188",
-    "src/worker/WorkDetail.tsx": "c61dabb7b29596f06f5c9b2d028fc9d7a0adc8e0984e175038df695a60714227",
-    "src/worker/WorkerWorkspace.tsx": "e4da971680ed19d4cf97c05fff78328d015053958ee80e48a7dfb0b1754068b5",
-    "src/worker/copy.ts": "d5b7f76c94f808b9d87eb6c4eab7c14e2ba82a0bbe92250884250772d27fd602",
+    "src/worker/Preparation.tsx": "77f35ce019ff3ff54d4eb36ffe200c75665d7e0d6e771cd054082071c22aca3d",
+    "src/worker/WorkDetail.tsx": "271524f8bb682ea5bda42fdb77e02ac53aef93419f7e435ecc5a0667057c18f6",
+    "src/worker/WorkerWorkspace.tsx": "cfb571449cd37dcbb99f110e4b057df456f88190a8734ac78b8be658a8a5ebe3",
+    "src/worker/copy.ts": "7382f2495aaee555049dd9d2a0a06cfa58cff6c90ee30a6c23f25c5cb9b32eae",
     "src/worker/drafts.ts": "0075376557838cecdcdeab50187d19b6dde3a11200aefb1fd1e53392888d6306",
     "src/worker/model.test.ts": "3ab6b660b5e9161e437cead7f64f73e3cc4e47bb5bf86553b854c1f07856caa8",
-    "src/worker/model.ts": "326bb5e15f706235ab92c654f44593c244cc864860be9b2c85472f1eaa19ef2a",
-    "tests/file-testing.spec.ts": "d923602c2e2cb4d7b85a025ad162e420c91c69e384a62d5f03e2588025314886",
+    "src/worker/model.ts": "6b37197ae297a62ba65fa3447b0bdc1d1595adfed6f8064c7b7f8d8724e6d753",
+    "tests/file-testing.spec.ts": "c4ad49a953af09ddac20ac7359f360bf441e889b327152ff68c123075a48117e",
     "tests/flows.spec.ts": "9b1b7012e2d1ad2b413c4df7b3f77b3b15cd82d76b0f0f96cfa3fa1792122c65",
     "tests/live/acceptance.spec.ts": "2e73201a01a987f49246b5eb6f8ae2012cecbe76ef0c0fc0328f85ea6eebc00b",
     "tests/live/client.ts": "01d25f605b66ce90e4ca7f070d52cdabc9385ec41cc52c2874954ee12a40d219",
@@ -8570,7 +8729,7 @@
     "tests/live/registration.spec.ts": "10bb8f2e803a8e72b83470669233f9b0d29ab418129bd071c6b6b0b6a5cab10b",
     "tests/live/self-release.spec.ts": "1d2fb55f46d09b0949efb38e2fccf4e19f537c86aeec2584122cb21f0e8d1516",
     "tests/live/sign-in.ts": "e56bcbdd092c850c5ccde3c4ef54f09fc11612f07eff65f0f5221728a3210673",
-    "tests/live/simple.spec.ts": "4c5ed123342dea2d0277638fc3b35009826eeb174ebce2e4baed326e04bcf694",
+    "tests/live/simple.spec.ts": "5c47793873215a663e153a96e976bbb29f9a1bb389f2973910ada7c987ae3cab",
     "tests/live/snapshot.spec.ts": "25d618a6e42b95ca710ae7ee051b7e2f41278cf20740934909aee9a452e779ff",
     "tests/live/training.spec.ts": "16ce3e858c7729603ce7295c32126e46c45246bef3670bd61fa815a64634863b",
     "vite.config.ts": "ebb55ed2aa6e8d3e00909061c420d55e1583541f0dd28ed0f5f8a0fed2d140f0",

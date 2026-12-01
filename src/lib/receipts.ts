@@ -44,3 +44,44 @@ export function receiptMeasurements(
   }
   return { ...readings, measurements };
 }
+
+export interface ReceptionIssue {
+  /** A reading key (ph, reception_temperature), or appearance, odour, container_condition, pasteurization, not_measured. */
+  key: string;
+  /** For not_measured: which reading is missing. */
+  measurement?: string;
+  value?: number;
+  min?: number;
+  max?: number;
+}
+
+/**
+ * Everything about a whey delivery that is outside the approved procedure's limits.
+ * One rule, used by the decision suggestion, the shared testing-file checks and the review flag,
+ * so what the screen says and what is enforced can never disagree.
+ */
+export function receptionIssues(facts: Record<string, unknown>, rules: ReceptionMeasurement[]): ReceptionIssue[] {
+  const issues: ReceptionIssue[] = [];
+  for (const rule of rules) {
+    const value = facts[rule.key];
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      if (rule.required) issues.push({ key: 'not_measured', measurement: rule.key });
+      continue;
+    }
+    if ((rule.min !== undefined && value < rule.min) || (rule.max !== undefined && value > rule.max))
+      issues.push({ key: rule.key, value, min: rule.min, max: rule.max });
+  }
+  for (const key of ['appearance', 'odour']) if (facts[key] === 'abnormal') issues.push({ key });
+  if (facts.container_condition === 'damaged') issues.push({ key: 'container_condition' });
+  const declarations = facts.declarations as { pasteurized?: unknown } | undefined;
+  if (declarations && 'pasteurized' in declarations && declarations.pasteurized !== true)
+    issues.push({ key: 'pasteurization' });
+  return issues;
+}
+
+/** Hours since the whey was made, and whether that is past the procedure's limit (PRD FR-WHY-12: always blocking). */
+export function wheyAge(generationAt: string | undefined, maxAgeHours: number, now = Date.now()) {
+  if (!generationAt || !maxAgeHours) return { hours: undefined, tooOld: false };
+  const hours = (now - Date.parse(generationAt)) / 3600000;
+  return { hours: Math.round(hours), tooOld: hours >= maxAgeHours };
+}

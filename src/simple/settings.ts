@@ -56,7 +56,7 @@ export const questionKeys = {
     'labneh_lot',
   ],
   pack: ['package_type', 'size_kg', 'package_count', 'storage_location'],
-  sell: ['quantity', 'unit_price', 'currency', 'usd_rate', 'customer_category'],
+  sell: ['transaction_type', 'quantity', 'unit_price', 'currency', 'usd_rate', 'customer_category'],
 } as const;
 
 export const settingsSchema = z
@@ -176,15 +176,23 @@ export const defaultSettings: Settings = settingsSchema.parse({
         required: true,
       },
       {
+        // People know "this morning" or "last night", not a number of hours. Each answer stores the oldest age
+        // it covers, so the use-by time is never later than the real one.
         key: 'hours_since_made',
-        label: { en: 'How many hours ago was it made?', ar: 'منذ كم ساعة صُنع؟' },
-        input: 'hours_ago',
-        memory: 'last_time',
-        default: 3,
+        label: { en: 'When was the whey made?', ar: 'متى صُنع المصل؟' },
+        input: 'choice',
+        options: [
+          option('6', 'Within the last 6 hours', 'خلال آخر 6 ساعات', '🕐'),
+          option('12', 'This morning (6 to 12 hours ago)', 'هذا الصباح (منذ 6 إلى 12 ساعة)', '🌅'),
+          option('24', 'Last night (12 to 24 hours ago)', 'الليلة الماضية (منذ 12 إلى 24 ساعة)', '🌙'),
+          option('36', 'Yesterday (24 to 36 hours ago)', 'أمس (منذ 24 إلى 36 ساعة)', '📅'),
+          option('48', 'Two days ago or more', 'منذ يومين أو أكثر', '⏳'),
+        ],
+        memory: 'every_time',
         required: true,
         ...help(
-          'Whey must be used within a set time after it is made. This tells the app when it expires.',
-          'يجب استخدام المصل خلال وقت محدد بعد صنعه. هذا يحدد موعد انتهائه.',
+          'Whey must be used within a set time after it is made. If you are not sure, choose the older answer.',
+          'يجب استخدام المصل خلال وقت محدد بعد صنعه. إذا لم تكن متأكداً، اختر الجواب الأقدم.',
         ),
       },
       {
@@ -332,21 +340,27 @@ export const defaultSettings: Settings = settingsSchema.parse({
     ],
     sell: [
       {
+        // PRD FR-SAL-02 and FR-INV-03: not every pouch is sold, and stock must still reach zero for the batch to close.
+        key: 'transaction_type',
+        label: { en: 'What happened to the pouches?', ar: 'ماذا حدث للأكياس؟' },
+        input: 'choice',
+        options: [
+          option('sale', 'Sold', 'بيعت', '💰'),
+          option('donation', 'Given as a gift or sample', 'أُعطيت هدية أو عينة', '🎁'),
+          option('internal_use', 'Used by us', 'استخدمناها', '🏠'),
+          option('lost', 'Lost or damaged', 'ضاعت أو تلفت', '💔'),
+        ],
+        memory: 'every_time',
+        default: 'sale',
+        required: true,
+      },
+      {
         key: 'quantity',
-        label: { en: 'How many pouches sold?', ar: 'كم كيساً بيع؟' },
+        label: { en: 'How many pouches?', ar: 'كم كيساً؟' },
         input: 'number',
         memory: 'every_time',
         required: true,
         whole: true,
-      },
-      {
-        key: 'unit_price',
-        label: { en: 'Price per pouch', ar: 'سعر الكيس' },
-        input: 'number',
-        memory: 'last_time',
-        required: true,
-        zero_allowed: true,
-        ...help('The app multiplies this by the number sold.', 'يضرب التطبيق هذا بعدد الأكياس المباعة.'),
       },
       {
         key: 'currency',
@@ -356,6 +370,15 @@ export const defaultSettings: Settings = settingsSchema.parse({
         memory: 'last_time',
         default: 'USD',
         required: true,
+      },
+      {
+        key: 'unit_price',
+        label: { en: 'Price per pouch', ar: 'سعر الكيس' },
+        input: 'number',
+        memory: 'last_time',
+        required: true,
+        zero_allowed: true,
+        ...help('The app multiplies this by the number sold.', 'يضرب التطبيق هذا بعدد الأكياس المباعة.'),
       },
       {
         key: 'usd_rate',

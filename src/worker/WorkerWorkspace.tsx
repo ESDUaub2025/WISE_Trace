@@ -24,21 +24,22 @@ import { Sheet } from '../components/ui/sheet';
 import { SimpleContext, useNames } from '../simple/context';
 import { mergeSettings, defaultSettings } from '../simple/settings';
 import { Receive } from '../simple/receive';
-import { Check as RecordCheck, MoveStage, StartBatch } from '../simple/production';
+import { AddInput, Check as RecordCheck, MoveStage, StartBatch } from '../simple/production';
 import { Pack, Sell } from '../simple/sales';
-import { usableWhey, packableBatches, sellableLots } from '../simple/payloads';
+import { packableBatches, sellableLots } from '../simple/payloads';
 import { resolveJob, type Job } from '../simple/jobs';
 import type { PipelineProps } from '../simple/flow';
 import type { Snapshot } from '../lib/data';
 import type { Lot } from '../lib/domain';
 import { useText } from '../simple/text';
 import { Preparation } from './Preparation';
+import { CloseLot } from './CloseLot';
 import { PendingChanges } from './PendingChanges';
 import { db, discardConflict } from '../offline/db';
 import { clearWorkerDraft } from './drafts';
 import { Problem, StopBatch, TestReview, WorkDetail } from './WorkDetail';
 import { useWorkerText } from './copy';
-import { dateText, jobWord, lotStatus, nextJob, taskPath } from './model';
+import { dateText, jobWord, lotStatus, nextJob, taskPath, waitingOnTime } from './model';
 import '../simple/simple.css';
 import './worker.css';
 
@@ -47,6 +48,7 @@ const settings = mergeSettings(defaultSettings, {
   showCodes: false,
   style: 'cards',
   allowLocalOverrides: false,
+  decideAfterReceive: false,
   batch: { wheyAmount: 'ask', ingredients: 'every_time' },
   questions: {
     receive: [
@@ -55,7 +57,16 @@ const settings = mergeSettings(defaultSettings, {
     ],
   },
 });
-const pipelines = { receive: Receive, batch: StartBatch, check: RecordCheck, stage: MoveStage, pack: Pack, sell: Sell };
+const pipelines = {
+  receive: Receive,
+  batch: StartBatch,
+  check: RecordCheck,
+  stage: MoveStage,
+  pack: Pack,
+  sell: Sell,
+  add: AddInput,
+  close: CloseLot,
+};
 
 /** The only workspace shipped to the public file-backed testing application. */
 export default function WorkerWorkspace() {
@@ -73,6 +84,7 @@ export default function WorkerWorkspace() {
   const segments = location.pathname.split('/').filter(Boolean);
   const screen = segments[0] ?? 'today';
   const inTask = ['task', 'review', 'problem', 'stop'].includes(screen);
+  // (task/add/<batch> adds whey or ingredients to a batch under way)
 
   useEffect(() => {
     pauseBackground(inTask || screen === 'prepare');
@@ -104,7 +116,14 @@ export default function WorkerWorkspace() {
     if (inTask && !document.querySelector('.s-done')) setLeaveTo(path);
     else void navigate(path);
   };
-  const open = (job: Job) => void navigate(taskPath(data ? resolveJob(data, job, new Date()) : job));
+  // Every job opened from a "Next" button starts fresh, even when it is the same screen as the finished one
+  // (finishing Mixing leads to "Finished Mixing?" on the same address). Without a new run number the screen kept
+  // showing "Saved" and the button appeared to do nothing.
+  const [run, setRun] = useState(0);
+  const open = (job: Job) => {
+    setRun((n) => n + 1);
+    void navigate(taskPath(data ? resolveJob(data, job, new Date()) : job));
+  };
   const home = () => go('/today');
   const completed = () => void navigate('/today');
   /**
@@ -179,7 +198,7 @@ export default function WorkerWorkspace() {
       };
       content = (
         <main className="w-task">
-          <Pipeline key={location.pathname} {...props} />
+          <Pipeline key={`${location.pathname}:${run}`} {...props} />
         </main>
       );
     } else content = <Missing refresh={refresh} />;
@@ -294,6 +313,8 @@ export default function WorkerWorkspace() {
               onClick={() => {
                 const path = leaveTo;
                 setLeaveTo(null);
+                // "Answers on this screen have not been saved": they must not reappear in the next job either.
+                clearWorkerDraft(identity.id);
                 if (path) void navigate(path);
               }}
             >
@@ -347,12 +368,17 @@ function Today({ data, username }: { data: Snapshot; username: string }) {
   const name = useNames();
   const navigate = useNavigate();
   const sorted = [...data.lots].sort((a, b) => a.observed_at.localeCompare(b.observed_at));
-  const next = sorted.map((lot) => ({ lot, job: nextJob(data, lot) })).filter((item) => item.job);
+  const next = sorted
+    .map((lot) => ({ lot, job: nextJob(data, lot) }))
+    .filter((item) => item.job && !waitingOnTime(data, item.lot, item.job));
   const review = sorted.find((lot) => lot.type === 'packaging' && lot.state === 'awaiting_review');
   const hero = next[0];
+  // Batches under way, including the ones simply waiting for fermentation or drying to finish.
+  const underWay = sorted.filter((lot) => lot.type === 'batch' && ['draft', 'in_production'].includes(lot.state));
   const actions = [
-    { key: 'receive' as const, Icon: Milk, show: !!hero || !!review, path: '/task/receive/' },
-    { key: 'batch' as const, Icon: CookingPot, show: usableWhey(data, new Date()).length > 0, path: '/task/batch/' },
+    { key: 'receive' as const, Icon: Milk, show: !!hero || !!review || underWay.length > 0, path: '/task/receive/' },
+    // Always offered: when no whey is accepted yet, the job explains why and leads to the waiting delivery.
+    { key: 'batch' as const, Icon: CookingPot, show: true, path: '/task/batch/' },
     {
       key: 'pack' as const,
       Icon: Package,
@@ -364,11 +390,10 @@ function Today({ data, username }: { data: Snapshot; username: string }) {
   return (
     <main className="w-main">
       <div className="w-page-intro">
-        <p className="w-eyebrow">{dateText(new Date().toISOString(), arabic)}</p>
-        <h1>{w('welcome')}</h1>
-        <p className="w-subtitle">
-          {username} · {w('welcomeNote')}
+        <p className="w-eyebrow">
+          {dateText(new Date().toISOString(), arabic)} · {username}
         </p>
+        <h1>{w('welcome')}</h1>
       </div>
       {!data.suppliers.length ? (
         <section className="w-hero">
@@ -430,6 +455,16 @@ function Today({ data, username }: { data: Snapshot; username: string }) {
                 <span>{w(key)}</span>
                 <ChevronRight className="s-flip" size={19} />
               </button>
+            ))}
+          </div>
+        </section>
+      )}
+      {underWay.length > 0 && (
+        <section className="w-section">
+          <h2>{w('inProgress')}</h2>
+          <div className="w-list">
+            {underWay.map((lot) => (
+              <LotRow key={lot.id} data={data} lot={lot} />
             ))}
           </div>
         </section>

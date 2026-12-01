@@ -19,6 +19,7 @@ import { rememberLimits } from '../session/session-policy';
 import { syncStatus } from '../offline/sync-status';
 import { signOfflineDecision } from '../session/offline-signoff';
 import { localProductionTasks, lotConfig } from './schedules';
+import { receptionIssues } from './receipts';
 import { introTrainingContent, introAssessment } from './learning-demo';
 import { demoConfig, demoEdges, demoIdentity, demoLots, demoSuppliers, demoTasks, ids } from './demo';
 
@@ -353,7 +354,9 @@ export async function overlay(data: Snapshot, identity: Identity, sharedEntries?
         id: e.id,
         cooperative_id: e.cooperative_id,
         type: e.action === 'batch' ? 'batch' : e.action === 'packaging' ? 'packaging' : String(p.type),
-        code: entry.code ?? `~${e.action === 'batch' ? 'KB' : 'WL'}-${e.id.slice(0, 6)}`,
+        code:
+          entry.code ??
+          `~${e.action === 'batch' ? 'KB' : e.action === 'packaging' ? 'PK' : p.type === 'whey' ? 'WL' : 'ML'}-${e.id.slice(0, 6)}`,
         state: e.action === 'batch' ? 'draft' : 'received',
         unit: String(p.unit ?? 'kg'),
         initial_quantity: Number(p.quantity ?? 0),
@@ -412,6 +415,22 @@ export async function overlay(data: Snapshot, identity: Identity, sharedEntries?
           balance[p.outcome === 'hold' ? 'on_hold' : String(p.outcome)] = Number(balance.received);
           balance.sync_status = entry.status;
         }
+      }
+      // The WISE server opens a deviation when out-of-limit whey is accepted (FR-WHY-10); the testing file derives it.
+      if (fileTesting && e.action === 'testing_review' && p.outcome === 'accepted' && lot?.type === 'whey') {
+        const issues = receptionIssues(lot.facts, lotConfig(result, lot).definition.reception_measurements ?? []);
+        if (issues.length)
+          result.deviations.push({
+            id: `override:${e.id}`,
+            lot_id: lot.id,
+            source: 'override',
+            issues: issues.map((i) => i.measurement ?? i.key),
+            description: p.reason,
+            status: 'open',
+            observed_at: e.observed_at,
+            author_id: e.author_id,
+            sync_status: entry.status,
+          });
       }
       if (fileTesting && e.action === 'testing_review')
         result.records.push({

@@ -46,14 +46,20 @@ describe('remembering answers', () => {
     const usual = Object.fromEntries(resolved.usual.map((u) => [u.question.key, u.value]));
     expect(usual).toMatchObject({
       quantity: 120,
-      hours_since_made: 4,
       milk_species: 'goat',
       transport_method: 'supplier_vehicle',
       container_type: 'steel_can',
       pasteurized: 'no',
     });
     // Every-time questions are never carried over, even when the last answer was unusual.
-    expect(resolved.ask.map((q) => q.key)).toEqual(['container_condition', 'appearance', 'odour', 'supplier_lot']);
+    // The whey's age is one of them: each delivery has its own.
+    expect(resolved.ask.map((q) => q.key)).toEqual([
+      'hours_since_made',
+      'container_condition',
+      'appearance',
+      'odour',
+      'supplier_lot',
+    ]);
     expect(startingAnswers(resolved).appearance).toBe('normal');
   });
 
@@ -140,12 +146,14 @@ describe('typed numbers are checked on their own question', () => {
     // Not answered yet is not a problem; "required" covers that.
     expect(numberProblem(quantity, undefined)).toBeUndefined();
   });
-  it('refuses whey made in the future or impossibly long ago', () => {
+  it("asks the whey's age as a choice, each answer covering the oldest age it means", () => {
     const hours = question('receive', 'hours_since_made');
-    expect(numberProblem(hours, -3)).toBe('needHours');
-    expect(numberProblem(hours, maxHoursAgo + 1)).toBe('needHours');
-    expect(numberProblem(hours, 0)).toBeUndefined();
-    expect(numberProblem(hours, 47.5)).toBeUndefined();
+    expect(hours.input).toBe('choice');
+    expect(hours.options!.map((o) => Number(o.value))).toEqual([6, 12, 24, 36, 48]);
+    expect(Math.max(...hours.options!.map((o) => Number(o.value)))).toBeLessThanOrEqual(maxHoursAgo);
+    // A typed hours question (still possible in a cooperative's own settings) keeps its limits.
+    expect(numberProblem({ ...hours, input: 'hours_ago' }, -3)).toBe('needHours');
+    expect(numberProblem({ ...hours, input: 'hours_ago' }, maxHoursAgo + 1)).toBe('needHours');
   });
   it('counts pouches in whole numbers and allows a zero price', () => {
     expect(numberProblem(question('pack', 'package_count'), 2.5)).toBe('needWhole');

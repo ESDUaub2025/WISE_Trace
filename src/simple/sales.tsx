@@ -7,15 +7,19 @@ import {
   batchYield,
   bestBefore,
   packableBatches,
-  packagingMaterial,
   packagingPayload,
   salePayload,
   sellableLots,
+  isSale,
+  lossPayload,
 } from './payloads';
 import { guardScreen, Runner, useQuestionScreens, type PipelineProps, type Screen } from './flow';
 import { Choices, Done, Step, useAnswers } from './ui';
+import type { Question } from './settings';
 import { useNames } from './context';
 import { useText } from './text';
+import { formatDay } from '../lib/format';
+import i18n from '../i18n';
 import { fileTesting } from '../testing/file-mode';
 import { useWorkerText } from '../worker/copy';
 
@@ -63,13 +67,14 @@ export function Pack(props: PipelineProps) {
     [error, setError] = useState(''),
     [saved, setSaved] = useState<{ count: number; bestBefore: string } | null>(null);
   const [yieldReason, setYieldReason] = useState('');
+  const [boxId, setBoxId] = useState<string | undefined>();
   const questionScreens = useQuestionScreens({ resolved, answers, set, suggestions: rememberedPacking(props.data) });
-  const batch = batches.find((l) => l.id === batchId);
+  const batch = batches.find((l) => l.id === batchId) ?? batches.find((l) => l.id === props.lotId) ?? batches[0];
   if (saved)
     return (
       <Done
         title={t('packed', { count: saved.count })}
-        message={`${t('bestBefore', { date: saved.bestBefore })}. ${t('needsRelease')}`}
+        message={`${t('bestBefore', { date: formatDay(saved.bestBefore, i18n.language) })}. ${t('needsRelease')}`}
         onHome={props.onCompleted ?? props.onClose}
       />
     );
@@ -91,15 +96,49 @@ export function Pack(props: PipelineProps) {
       </Step>
     );
   const count = Number(answers.package_count);
+  // Pouches come from one box (material lot) per packing. The person picks the box when several can cover the count.
+  const boxes = props.data.lots
+    .filter(
+      (l) =>
+        l.type === 'packaging_material' && !['rejected', 'closed', 'hold'].includes(l.state) && (l.available ?? 0) > 0,
+    )
+    .sort((a, b) => a.observed_at.localeCompare(b.observed_at));
+  const fitting = count > 0 ? boxes.filter((l) => (l.available ?? 0) >= count) : boxes;
+  const box = fitting.find((l) => l.id === boxId) ?? fitting[0];
+  const fullest = Math.max(0, ...boxes.map((l) => l.available ?? 0));
+  const total = boxes.reduce((sum, l) => sum + (l.available ?? 0), 0);
+  const countScreens = guardScreen(
+    questionScreens,
+    'package_count',
+    count > 0 && !fitting.length ? (total >= count ? 'packInParts' : 'noPackagingMaterial') : undefined,
+    { count, max: fullest },
+  );
+  const boxScreen: Screen = {
+    id: 'box',
+    title: t('whichBox'),
+    ready: !!box,
+    summary: () => String(box?.facts.name ?? ''),
+    body: () => (
+      <Choices
+        label={t('whichBox')}
+        value={box?.id}
+        onChange={setBoxId}
+        options={fitting.map((l) => ({
+          value: l.id,
+          label: String(l.facts.name ?? w('materials')),
+          detail: t('boxLeft', { count: l.available ?? 0 }),
+          picture: '📦',
+        }))}
+      />
+    ),
+  };
+  if (fitting.length > 1)
+    countScreens.splice(countScreens.findIndex((s) => s.id === 'package_count') + 1, 0, boxScreen);
   const screens = [
     ...(batches.length > 1
-      ? [lotScreen('batch', t('whichBatch'), batches, batchId, setBatchId, () => '', name, '🍲')]
+      ? [lotScreen('batch', t('whichBatch'), batches, batch?.id, setBatchId, () => '', name, '🍲')]
       : []),
-    ...guardScreen(
-      questionScreens,
-      'package_count',
-      count > 0 && !packagingMaterial(props.data, count) ? 'noPackagingMaterial' : undefined,
-    ),
+    ...countScreens,
   ];
   // Packed mass far from what the ingredients can give is usually a counting slip; the procedure asks for a reason.
   const packedKg = count * Number(answers.size_kg);
@@ -113,7 +152,7 @@ export function Pack(props: PipelineProps) {
       const payload = packagingPayload({
         answers,
         batch: batch!,
-        material: packagingMaterial(props.data, count),
+        material: box,
         config,
         now: new Date(),
         reason: output?.outside ? yieldReason : '',
@@ -140,7 +179,9 @@ export function Pack(props: PipelineProps) {
         <>
           {last.body(next)}
           <p className="s-meta">
-            {t('bestBefore', { date: bestBefore(lotConfig(props.data, batch), type, new Date()) })}
+            {t('bestBefore', {
+              date: formatDay(bestBefore(lotConfig(props.data, batch), type, new Date()), i18n.language),
+            })}
           </p>
         </>
       ),
@@ -189,32 +230,54 @@ export function Sell(props: PipelineProps) {
   const name = useNames();
   const stock = sellableLots(props.data, new Date());
   const [lotId, setLotId] = useState(stock.find((l) => l.id === props.lotId)?.id ?? stock[0]?.id);
-  const lot = stock.find((l) => l.id === lotId);
+  // The screen can open before the latest records arrive (right after a release); the choice then follows the stock.
+  const lot = stock.find((l) => l.id === lotId) ?? stock.find((l) => l.id === props.lotId) ?? stock[0];
   const questions = props.settings.questions.sell;
   const resolved = useMemo(() => resolveQuestions(questions, rememberedSale(props.data)), [questions, props.data]);
   const [answers, set] = useAnswers(startingAnswers(resolved));
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
-    [saved, setSaved] = useState<{ total: number; currency: string } | null>(null);
+    [saved, setSaved] = useState<{ total: number; currency: string; type: string; count: number } | null>(null);
   // The exchange rate only matters when the sale is not in dollars.
-  const visible = useMemo(
-    () => ({
+  // The price is asked after the currency and shows it, so pounds are never saved as dollars.
+  const priceUnit = t(answers.currency === 'LBP' ? 'priceLBP' : 'priceUSD');
+  const visible = useMemo(() => {
+    const withUnit = (q: Question) => (q.key === 'unit_price' ? { ...q, unit: priceUnit } : q);
+    // Only a sale asks for price, currency and buyer.
+    const shown = (q: Question) =>
+      (q.key !== 'usd_rate' || answers.currency !== 'USD') &&
+      (isSale(answers) || !['unit_price', 'currency', 'usd_rate', 'customer_category'].includes(q.key));
+    return {
       ...resolved,
-      ask: resolved.ask.filter((q) => q.key !== 'usd_rate' || answers.currency !== 'USD'),
-      usual: resolved.usual.filter((u) => u.question.key !== 'usd_rate' || answers.currency !== 'USD'),
-    }),
-    [resolved, answers.currency],
-  );
-  const questionScreens = useQuestionScreens({
-    resolved: visible,
+      ask: resolved.ask.filter(shown).map(withUnit),
+      usual: resolved.usual.filter((u) => shown(u.question)).map((u) => ({ ...u, question: withUnit(u.question) })),
+    };
+  }, [resolved, answers, priceUnit]);
+  // "What happened to the pouches?" comes first: the usual price and buyer only matter once it is a sale.
+  const kindScreens = useQuestionScreens({
+    resolved: { ...visible, ask: visible.ask.filter((q) => q.key === 'transaction_type'), usual: [] },
+    answers,
+    set,
+  });
+  const restScreens = useQuestionScreens({
+    resolved: {
+      ...visible,
+      ask: visible.ask.filter((q) => q.key !== 'transaction_type'),
+      usual: visible.usual.filter((u) => u.question.key !== 'transaction_type'),
+    },
     answers,
     set,
     suggestions: rememberedSale(props.data),
   });
+  const questionScreens = [...kindScreens, ...restScreens];
   if (saved)
     return (
       <Done
-        title={t('saleSaved', { total: saved.total, currency: saved.currency })}
+        title={
+          saved.type === 'sale'
+            ? t('saleSaved', { total: saved.total, currency: saved.currency })
+            : t('pouchesRecorded', { count: saved.count })
+        }
         onHome={props.onCompleted ?? props.onClose}
       />
     );
@@ -231,7 +294,7 @@ export function Sell(props: PipelineProps) {
             'stock',
             t('whichStock'),
             stock,
-            lotId,
+            lot?.id,
             setLotId,
             (l) => t('left', { n: l.available ?? 0 }),
             name,
@@ -249,10 +312,18 @@ export function Sell(props: PipelineProps) {
     setBusy(true);
     setError('');
     try {
+      const type = String(answers.transaction_type ?? 'sale');
+      const config = lotConfig(props.data, lot);
+      if (type === 'lost') {
+        const id = await saveAction(props.identity, config, 'movement', lossPayload(answers, lot!));
+        await props.onSaved(id);
+        setSaved({ total: 0, currency: '', type, count: Number(answers.quantity) });
+        return;
+      }
       const payload = salePayload(answers, lot!);
-      const id = await saveAction(props.identity, lotConfig(props.data, lot), 'sale', payload);
+      const id = await saveAction(props.identity, config, 'sale', payload);
       await props.onSaved(id);
-      setSaved({ total: payload.total, currency: payload.currency });
+      setSaved({ total: payload.total, currency: payload.currency, type, count: payload.quantity });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'error');
     } finally {

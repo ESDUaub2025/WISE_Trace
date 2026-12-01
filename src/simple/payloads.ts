@@ -1,7 +1,7 @@
 // Builds the same record payloads as the full app's forms, so both apps write identical, traceable records.
 import type { Checkpoint, Config, Identity, Lot, ReceptionMeasurement, Supplier } from '../lib/domain';
 import type { Snapshot } from '../lib/data';
-import { receiptField, receiptMeasurements, measurementUnit } from '../lib/receipts';
+import { receiptField, receiptMeasurements, measurementUnit, receptionIssues, wheyAge } from '../lib/receipts';
 import { lotConfig } from '../lib/schedules';
 import { maxHoursAgo, type Answers } from './memory';
 
@@ -31,8 +31,11 @@ export function receiptPayload({
   if (!Number.isFinite(quantity) || quantity <= 0) throw new Error('positive_quantity');
   const observedAt = now.toISOString();
   const form = new FormData();
+  // A reading marked "not measured" is saved as missing; the decision then flags it (receptionIssues).
+  const notMeasured = rules.filter((r) => answers[r.key] === 'not_measured').map((r) => r.key);
+  rules = rules.map((r) => (notMeasured.includes(r.key) ? { ...r, required: false } : r));
   for (const rule of rules) {
-    form.set(receiptField(rule.key), str(answers[rule.key]));
+    form.set(receiptField(rule.key), notMeasured.includes(rule.key) ? '' : str(answers[rule.key]));
     form.set('unit:' + rule.key, measurementUnit(rule));
     if (equipment[rule.key]) form.set('equipment:' + rule.key, equipment[rule.key]);
   }
@@ -64,6 +67,7 @@ export function receiptPayload({
       appearance: str(answers.appearance),
       odour: str(answers.odour),
       answer_sources: sources,
+      ...(notMeasured.length ? { not_measured: notMeasured } : {}),
     },
   };
 }
@@ -80,30 +84,23 @@ export function rememberedEquipment(lots: Lot[]) {
   return result;
 }
 
-/** Accept when every reading is inside the procedure's limits and the checks were normal; otherwise suggest a hold. */
-export function suggestDecision(lot: Lot, rules: ReceptionMeasurement[]) {
-  const problems: string[] = [];
-  const issues: { key: string; value?: number; min?: number; max?: number }[] = [];
-  for (const rule of rules) {
-    const value = Number(lot.facts?.[rule.key]);
-    if (!Number.isFinite(value)) continue;
-    if ((rule.min !== undefined && value < rule.min) || (rule.max !== undefined && value > rule.max)) {
-      problems.push(`${rule.key} ${value} outside ${rule.min ?? '-'}–${rule.max ?? '-'}`);
-      issues.push({ key: rule.key, value, min: rule.min, max: rule.max });
-    }
-  }
-  for (const key of ['appearance', 'odour'])
-    if (lot.facts?.[key] === 'abnormal') {
-      problems.push(`${key} not normal`);
-      issues.push({ key });
-    }
-  if (lot.facts?.container_condition === 'damaged') {
-    problems.push('container not clean or closed');
-    issues.push({ key: 'container_condition' });
-  }
-  return problems.length
-    ? { outcome: 'hold' as const, reason: `Held: ${problems.join('; ')}`, problems, issues }
-    : { outcome: 'accepted' as const, reason: 'Within configured limits; checks normal', problems, issues };
+/**
+ * Accept when every reading is inside the procedure's limits and the checks were normal; otherwise suggest a hold.
+ * Whey past its age limit can never be used (PRD FR-WHY-12), so it is reported separately as tooOld.
+ */
+export function suggestDecision(lot: Lot, rules: ReceptionMeasurement[], maxAgeHours = 0, now = Date.now()) {
+  const issues = receptionIssues(lot.facts ?? {}, rules);
+  const age = wheyAge(lot.generation_at, maxAgeHours, now);
+  const problems = issues.map((i) =>
+    i.value !== undefined
+      ? `${i.key} ${i.value} outside ${i.min ?? '-'}–${i.max ?? '-'}`
+      : i.key === 'not_measured'
+        ? `${i.measurement} not measured`
+        : `${i.key} not normal`,
+  );
+  return problems.length || age.tooOld
+    ? { outcome: 'hold' as const, reason: `Held: ${problems.join('; ')}`, problems, issues, age }
+    : { outcome: 'accepted' as const, reason: 'Within configured limits; checks normal', problems, issues, age };
 }
 
 export type DecisionPlan =
@@ -331,22 +328,34 @@ export function sellableLots(data: Pick<Snapshot, 'lots'>, now: Date) {
     )
     .sort(byExpiry);
 }
+/** Pouches given away, used or lost carry no price; only a sale asks for one. */
+export const isSale = (answers: Answers) => (str(answers.transaction_type) || 'sale') === 'sale';
+
 export function salePayload(answers: Answers, lot: Lot) {
+  const sale = isSale(answers);
   const quantity = Number(answers.quantity),
-    price = Number(answers.unit_price);
+    price = sale ? Number(answers.unit_price) : 0;
   if (!Number.isInteger(quantity) || quantity <= 0 || !Number.isFinite(price) || price < 0)
     throw new Error('positive_quantity');
   if (quantity > (lot.available ?? 0)) throw new Error('saleExceedsStock');
-  const currency = str(answers.currency) || 'USD';
+  const currency = sale ? str(answers.currency) || 'USD' : 'USD';
   const rate = currency === 'USD' ? 1 : Number(answers.usd_rate);
   if (!Number.isFinite(rate) || rate <= 0) throw new Error('rateRequired');
   return {
     packaging_lot_id: lot.id,
     quantity,
-    transaction_type: 'sale',
-    customer_category: str(answers.customer_category),
+    transaction_type: str(answers.transaction_type) || 'sale',
+    customer_category: sale ? str(answers.customer_category) : '',
     total: Math.round(quantity * price * 100) / 100,
     currency,
     usd_rate: rate,
   };
+}
+
+/** Lost or damaged pouches leave stock as a movement, not a transaction (PRD FR-INV-03). */
+export function lossPayload(answers: Answers, lot: Lot) {
+  const quantity = Number(answers.quantity);
+  if (!Number.isInteger(quantity) || quantity <= 0) throw new Error('positive_quantity');
+  if (quantity > (lot.available ?? 0)) throw new Error('saleExceedsStock');
+  return { lot_id: lot.id, type: 'lost', quantity: -quantity, unit: 'unit', reason: 'Lost or damaged' };
 }

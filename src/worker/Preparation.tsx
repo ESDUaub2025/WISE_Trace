@@ -6,6 +6,7 @@ import type { Identity } from '../lib/domain';
 import { saveFileRegistry } from '../testing/file-backend';
 import { useText } from '../simple/text';
 import { useWorkerText } from './copy';
+import { parseTypedNumber } from '../lib/format';
 
 export function Preparation({
   data,
@@ -63,7 +64,7 @@ export function Preparation({
           declarations: {},
         });
       } else {
-        const quantity = Number(form.get('quantity'));
+        const quantity = parseTypedNumber(String(form.get('quantity') ?? '')) ?? NaN;
         if (!Number.isFinite(quantity) || quantity <= 0) {
           setError(w('invalid'));
           return;
@@ -151,7 +152,7 @@ export function Preparation({
               <div className="w-form-row">
                 <label>
                   {w('amount')}
-                  <input name="quantity" required type="number" inputMode="decimal" min="0.001" step="any" />
+                  <input name="quantity" required type="text" inputMode="decimal" dir="ltr" autoComplete="off" />
                 </label>
                 <label>
                   {w('unit')}
@@ -174,7 +175,7 @@ export function Preparation({
               {error}
             </p>
           )}
-          <button className="w-primary" disabled={busy}>
+          <button className="w-primary w-sticky-save" disabled={busy}>
             <Plus size={20} />
             {busy ? w('saving') : returnTo ? w('returnTask') : w('save')}
           </button>

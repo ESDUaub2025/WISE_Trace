@@ -160,7 +160,7 @@ export function useQuestionScreens({
   if (usual.length)
     screens.push({
       id: 'usual',
-      title: usualTitle ?? t('sameAsUsual'),
+      title: editing ? t('changeWhatIsDifferent') : (usualTitle ?? t('sameAsUsual')),
       hint: 'usual',
       ready: usual.every((q) => (!q.required || filled(answers[q.key])) && !numberProblem(q, answers[q.key])),
       body: () =>
@@ -219,7 +219,12 @@ export function useQuestionScreens({
 }
 
 /** Blocks one screen with a reason, for rules that need more than the answer itself (stock left, pouches available). */
-export function guardScreen(screens: Screen[], id: string, code: string | undefined): Screen[] {
+export function guardScreen(
+  screens: Screen[],
+  id: string,
+  code: string | undefined,
+  values?: Record<string, unknown>,
+): Screen[] {
   return screens.map((screen) =>
     screen.id === id && code && screen.ready !== false
       ? {
@@ -228,7 +233,7 @@ export function guardScreen(screens: Screen[], id: string, code: string | undefi
           body: (next) => (
             <>
               {screen.body(next)}
-              <Problem code={code} />
+              <Problem code={code} values={values} />
             </>
           ),
         }
@@ -237,11 +242,11 @@ export function guardScreen(screens: Screen[], id: string, code: string | undefi
 }
 
 /** Why the main button is off, said next to the answer that causes it. */
-export function Problem({ code }: { code: string | undefined }) {
+export function Problem({ code, values }: { code: string | undefined; values?: Record<string, unknown> }) {
   const { error } = useText();
   return code ? (
     <p className="s-error" role="alert">
-      {error(code)}
+      {error(code, values)}
     </p>
   ) : null;
 }

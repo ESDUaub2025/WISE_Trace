@@ -335,6 +335,7 @@ nodes:
   - src/lib/schedules.ts::checkpointReview
   - src/lib/schedules.ts::localProductionTasks
   - src/lib/schedules.ts::lotConfig
+  - src/lib/schedules.ts::stageProgress
   - src/lib/schedules.ts::stageTimeline
   source: scanned
   confidence: medium
@@ -429,9 +430,12 @@ nodes:
   artifacts:
   - src/lib/receipts.ts
   symbols:
+  - src/lib/receipts.ts::ReceptionIssue
   - src/lib/receipts.ts::measurementUnit
   - src/lib/receipts.ts::receiptField
   - src/lib/receipts.ts::receiptMeasurements
+  - src/lib/receipts.ts::receptionIssues
+  - src/lib/receipts.ts::wheyAge
   source: scanned
   confidence: medium
 - id: F_SUPABASE_MIGRATIONS_202610060044_TRAINING_CONTENT_CONTRACT_SQL
@@ -750,8 +754,11 @@ nodes:
   - src/lib/format.ts
   symbols:
   - src/lib/format.ts::digitSystem
+  - src/lib/format.ts::formatDay
   - src/lib/format.ts::formatLocalDate
   - src/lib/format.ts::formatNumber
+  - src/lib/format.ts::localeFor
+  - src/lib/format.ts::parseTypedNumber
   source: scanned
   confidence: medium
 - id: F_SRC_LIB_OVERLAY_TEST_TS
@@ -1954,6 +1961,8 @@ nodes:
   - src/simple/names.ts::dayLabel
   - src/simple/names.ts::dayOf
   - src/simple/names.ts::friendlyName
+  - src/simple/names.ts::localeOf
+  - src/simple/names.ts::madeAt
   source: scanned
   confidence: medium
 - id: F_SRC_SIMPLE_PAYLOADS_TEST_TS
@@ -1980,7 +1989,9 @@ nodes:
   - src/simple/payloads.ts::decisionPlan
   - src/simple/payloads.ts::ingredientLots
   - src/simple/payloads.ts::isLastStage
+  - src/simple/payloads.ts::isSale
   - src/simple/payloads.ts::lastIngredientAmounts
+  - src/simple/payloads.ts::lossPayload
   - src/simple/payloads.ts::nextStage
   - src/simple/payloads.ts::outOfRange
   - src/simple/payloads.ts::packableBatches
@@ -2002,9 +2013,11 @@ nodes:
   artifacts:
   - src/simple/production.tsx
   symbols:
+  - src/simple/production.tsx::AddInput
   - src/simple/production.tsx::Check
   - src/simple/production.tsx::MoveStage
   - src/simple/production.tsx::StartBatch
+  - src/simple/production.tsx::label
   - src/simple/production.tsx::save
   - src/simple/production.tsx::setAmount
   - src/simple/production.tsx::trained
@@ -2041,6 +2054,8 @@ nodes:
   - src/simple/sales.tsx::lotScreen
   - src/simple/sales.tsx::round
   - src/simple/sales.tsx::save
+  - src/simple/sales.tsx::shown
+  - src/simple/sales.tsx::withUnit
   source: scanned
   confidence: medium
 - id: F_SRC_SIMPLE_SETTINGS_TEST_TS
@@ -3137,11 +3152,15 @@ nodes:
   artifacts:
   - tests/file-testing.spec.ts
   symbols:
+  - tests/file-testing.spec.ts::Rec
   - tests/file-testing.spec.ts::RecordEntry
   - tests/file-testing.spec.ts::accept
   - tests/file-testing.spec.ts::addSupplier
+  - tests/file-testing.spec.ts::all
   - tests/file-testing.spec.ts::connect
   - tests/file-testing.spec.ts::epoch
+  - tests/file-testing.spec.ts::inView
+  - tests/file-testing.spec.ts::out
   - tests/file-testing.spec.ts::receive
   - tests/file-testing.spec.ts::service
   - tests/file-testing.spec.ts::signIn
@@ -3163,6 +3182,9 @@ nodes:
   - src/testing/action-validation.test.ts
   symbols:
   - src/testing/action-validation.test.ts::event
+  - src/testing/action-validation.test.ts::finish
+  - src/testing/action-validation.test.ts::lost
+  - src/testing/action-validation.test.ts::out
   - src/testing/action-validation.test.ts::pack
   - src/testing/action-validation.test.ts::stop
   source: scanned
@@ -3210,6 +3232,7 @@ nodes:
   - src/worker/WorkDetail.tsx::DeliveryChecks
   - src/worker/WorkDetail.tsx::Fact
   - src/worker/WorkDetail.tsx::History
+  - src/worker/WorkDetail.tsx::Linked
   - src/worker/WorkDetail.tsx::Problem
   - src/worker/WorkDetail.tsx::RecordScreen
   - src/worker/WorkDetail.tsx::Refresh
@@ -3218,6 +3241,9 @@ nodes:
   - src/worker/WorkDetail.tsx::WorkDetail
   - src/worker/WorkDetail.tsx::WorkSummary
   - src/worker/WorkDetail.tsx::describe
+  - src/worker/WorkDetail.tsx::find
+  - src/worker/WorkDetail.tsx::label
+  - src/worker/WorkDetail.tsx::row
   - src/worker/WorkDetail.tsx::run
   - src/worker/WorkDetail.tsx::save
   - src/worker/WorkDetail.tsx::useSave
@@ -3280,10 +3306,13 @@ nodes:
   - src/worker/model.ts::evidenceText
   - src/worker/model.ts::jobWord
   - src/worker/model.ts::lotStatus
+  - src/worker/model.ts::needsClosing
   - src/worker/model.ts::nextJob
   - src/worker/model.ts::openProblems
   - src/worker/model.ts::personName
   - src/worker/model.ts::taskPath
+  - src/worker/model.ts::unitText
+  - src/worker/model.ts::waitingOnTime
   source: scanned
   confidence: medium
 - id: F_SRC_TESTING_BATCH_STATUS_TEST_TS
@@ -3311,6 +3340,16 @@ nodes:
   title: src/testing/file-mode.ts
   artifacts:
   - src/testing/file-mode.ts
+  source: scanned
+  confidence: medium
+- id: F_SRC_WORKER_CLOSELOT_TSX
+  type: FILE
+  title: src/worker/CloseLot.tsx
+  artifacts:
+  - src/worker/CloseLot.tsx
+  symbols:
+  - src/worker/CloseLot.tsx::CloseLot
+  - src/worker/CloseLot.tsx::save
   source: scanned
   confidence: medium
 edges:
@@ -5021,6 +5060,11 @@ edges:
     generator: projectgraph.imports.v1
 - from: CMP_SRC
   to: F_SRC_TESTING_FILE_MODE_TS
+  type: CONTAINS
+  provenance:
+    generator: projectgraph.imports.v1
+- from: CMP_SRC
+  to: F_SRC_WORKER_CLOSELOT_TSX
   type: CONTAINS
   provenance:
     generator: projectgraph.imports.v1
@@ -9094,6 +9138,19 @@ edges:
       resolver: projectgraph.imports.v1
       confidence: medium
 - from: F_SRC_LIB_DATA_TS
+  to: F_SRC_LIB_RECEIPTS_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/lib/data.ts
+      target: src/lib/receipts.ts
+      import: ./receipts
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_LIB_DATA_TS
   to: F_SRC_LIB_LEARNING_DEMO_TS
   type: CONSUMES
   note: Discovered code import (not a work prerequisite)
@@ -11902,6 +11959,19 @@ edges:
       resolver: projectgraph.imports.v1
       confidence: medium
 - from: F_SRC_SIMPLE_SALES_TSX
+  to: F_SRC_SIMPLE_SETTINGS_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/simple/sales.tsx
+      target: src/simple/settings.ts
+      import: ./settings
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_SIMPLE_SALES_TSX
   to: F_SRC_SIMPLE_CONTEXT_TSX
   type: CONSUMES
   note: Discovered code import (not a work prerequisite)
@@ -11924,6 +11994,32 @@ edges:
     - source: src/simple/sales.tsx
       target: src/simple/text.ts
       import: ./text
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_SIMPLE_SALES_TSX
+  to: F_SRC_LIB_FORMAT_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/simple/sales.tsx
+      target: src/lib/format.ts
+      import: ../lib/format
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_SIMPLE_SALES_TSX
+  to: F_SRC_I18N_INDEX_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/simple/sales.tsx
+      target: src/i18n/index.ts
+      import: ../i18n
       line: null
       resolver: projectgraph.imports.v1
       confidence: medium
@@ -12106,6 +12202,19 @@ edges:
     - source: src/simple/ui.tsx
       target: src/lib/media.ts
       import: ../lib/media
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_SIMPLE_UI_TSX
+  to: F_SRC_LIB_FORMAT_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/simple/ui.tsx
+      target: src/lib/format.ts
+      import: ../lib/format
       line: null
       resolver: projectgraph.imports.v1
       confidence: medium
@@ -12304,6 +12413,19 @@ edges:
       line: null
       resolver: projectgraph.imports.v1
       confidence: medium
+- from: F_SRC_TESTING_ACTION_VALIDATION_TS
+  to: F_SRC_LIB_RECEIPTS_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/testing/action-validation.ts
+      target: src/lib/receipts.ts
+      import: ../lib/receipts
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
 - from: F_SRC_TESTING_BATCH_STATUS_TEST_TS
   to: F_SRC_SIMPLE_FIXTURES_TEST_HELPERS_TS
   type: CONSUMES
@@ -12486,6 +12608,97 @@ edges:
       line: null
       resolver: projectgraph.imports.v1
       confidence: medium
+- from: F_SRC_WORKER_CLOSELOT_TSX
+  to: F_SRC_LIB_DATA_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/CloseLot.tsx
+      target: src/lib/data.ts
+      import: ../lib/data
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_CLOSELOT_TSX
+  to: F_SRC_LIB_SCHEDULES_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/CloseLot.tsx
+      target: src/lib/schedules.ts
+      import: ../lib/schedules
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_CLOSELOT_TSX
+  to: F_SRC_SIMPLE_FLOW_TSX
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/CloseLot.tsx
+      target: src/simple/flow.tsx
+      import: ../simple/flow
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_CLOSELOT_TSX
+  to: F_SRC_SIMPLE_UI_TSX
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/CloseLot.tsx
+      target: src/simple/ui.tsx
+      import: ../simple/ui
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_CLOSELOT_TSX
+  to: F_SRC_SIMPLE_CONTEXT_TSX
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/CloseLot.tsx
+      target: src/simple/context.tsx
+      import: ../simple/context
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_CLOSELOT_TSX
+  to: F_SRC_SIMPLE_TEXT_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/CloseLot.tsx
+      target: src/simple/text.ts
+      import: ../simple/text
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_CLOSELOT_TSX
+  to: F_SRC_WORKER_COPY_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/CloseLot.tsx
+      target: src/worker/copy.ts
+      import: ./copy
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
 - from: F_SRC_WORKER_PENDINGCHANGES_TSX
   to: F_SRC_OFFLINE_DB_TS
   type: CONSUMES
@@ -12626,6 +12839,19 @@ edges:
     - source: src/worker/Preparation.tsx
       target: src/worker/copy.ts
       import: ./copy
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_PREPARATION_TSX
+  to: F_SRC_LIB_FORMAT_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/Preparation.tsx
+      target: src/lib/format.ts
+      import: ../lib/format
       line: null
       resolver: projectgraph.imports.v1
       confidence: medium
@@ -12977,6 +13203,19 @@ edges:
     - source: src/worker/WorkerWorkspace.tsx
       target: src/worker/Preparation.tsx
       import: ./Preparation
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_WORKERWORKSPACE_TSX
+  to: F_SRC_WORKER_CLOSELOT_TSX
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/WorkerWorkspace.tsx
+      target: src/worker/CloseLot.tsx
+      import: ./CloseLot
       line: null
       resolver: projectgraph.imports.v1
       confidence: medium

@@ -645,9 +645,6 @@
   margin-bottom: 24px;
 }
 .w-app .s-step-foot {
-  position: static;
-  background: none;
-  padding: 24px 0 0;
   gap: 14px;
 }
 .w-app .s-step-body {
@@ -767,8 +764,8 @@
     padding: 10px 16px;
   }
   .w-header .status-pill {
-    max-width: 180px;
-    font-size: 12px;
+    max-width: 190px;
+    font-size: 14px;
     padding: 8px;
   }
   .w-task {
@@ -786,5 +783,68 @@
     scroll-behavior: auto !important;
     transition: none !important;
     animation: none !important;
+  }
+}
+
+.w-link-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.w-card h3 {
+  margin: 12px 0 0;
+  font-size: 0.95rem;
+}
+
+/* The step's main button is sticky, but the fixed menu bar covered it: on half the screens of a 360 x 640 phone
+   the way forward was hidden below the menu (audit, November 2026). Keep it just above the menu instead. */
+.w-app .s-step-foot {
+  position: sticky;
+  bottom: calc(var(--w-nav-height, 77px) + env(safe-area-inset-bottom));
+  z-index: 10;
+  padding: 24px 0 12px;
+  background: linear-gradient(transparent, var(--s-bg, #f4f6f1) 22px);
+}
+/* Field labels repeated the question at 12 px: too small in sunlight. */
+.w-app .s-number > label,
+.w-app .s-field-label {
+  font-size: 15px;
+  font-weight: 600;
+}
+.w-app .s-read-as {
+  font-weight: 600;
+}
+.w-app .s-not-measured {
+  align-self: flex-start;
+}
+
+.w-actions-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 0 16px;
+}
+
+.w-sticky-save {
+  position: sticky;
+  bottom: calc(var(--w-nav-height, 77px) + env(safe-area-inset-bottom) + 12px);
+  z-index: 5;
+}
+
+/* Narrow phones: the logo alone leaves room for the save status (the name overlapped it at 360 px). */
+@media (max-width: 400px) {
+  .w-brand strong {
+    display: none;
   }
 }

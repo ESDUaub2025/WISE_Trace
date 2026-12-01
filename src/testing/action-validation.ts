@@ -1,5 +1,6 @@
 import type { Envelope } from '../lib/domain';
 import { demoConfig } from '../lib/demo';
+import { receptionIssues } from '../lib/receipts';
 
 interface Stock {
   type: string;
@@ -186,12 +187,29 @@ export function validateTestAction(history: Envelope[], action: Envelope, now = 
     if (!stock.has(String(p.batch_id))) return 'noBatchReady';
   }
   if (action.action === 'sale') {
+    if (!['sale', 'donation', 'sample', 'internal_use'].includes(String(p.transaction_type ?? 'sale')))
+      return 'fileInvalidRecord';
     const item = stock.get(String(p.packaging_lot_id));
     if (!item || item.state !== 'released') return 'notReleased';
     if (!Number.isInteger(p.quantity) || !positive(p.quantity) || Number(p.quantity) > item.quantity)
       return 'saleExceedsStock';
     if (item.facts.best_before && Date.parse(String(item.facts.best_before) + 'T23:59:59+02:00') < now)
       return 'expiredStock';
+  }
+  if (action.action === 'material_disposition') {
+    // Finishing a delivery: what was left over was thrown away, fed to animals or lost (PRD FR-WHY-13, FR-ALC-07).
+    const item = stock.get(String(p.lot_id));
+    if (!item || !['whey', 'ingredient', 'packaging_material'].includes(item.type)) return 'fileInvalidRecord';
+    if (item.state === 'closed') return 'lotClosed';
+    if (!['disposed', 'diverted', 'lost', 'measurement_difference'].includes(String(p.kind)))
+      return 'fileInvalidRecord';
+    if (!positive(p.quantity) || Number(p.quantity) > item.quantity + 1e-9) return 'over_allocation';
+  }
+  if (action.action === 'movement') {
+    const item = stock.get(String(p.lot_id));
+    if (!item || item.type !== 'packaging') return 'fileInvalidRecord';
+    const out = -Number(p.quantity);
+    if (!Number.isInteger(out) || out <= 0 || out > item.quantity) return 'saleExceedsStock';
   }
   if (action.action === 'testing_review') {
     const item = stock.get(String(p.lot_id));
@@ -202,22 +220,12 @@ export function validateTestAction(history: Envelope[], action: Envelope, now = 
       if (item.generation && Date.parse(item.generation) + demoConfig.definition.whey_max_age_hours * 3600000 <= now)
         return 'wheyNotAccepted';
       if (problems.has(String(p.lot_id))) return 'reviewProblemsFirst';
-      for (const rule of demoConfig.definition.reception_measurements ?? []) {
-        const value = item.facts[rule.key];
-        if (rule.required && (typeof value !== 'number' || !Number.isFinite(value)))
-          return 'receptionMeasurementRequired';
-        if (
-          typeof value === 'number' &&
-          ((rule.min !== undefined && value < rule.min) || (rule.max !== undefined && value > rule.max))
-        )
-          return 'reviewOutsideLimits';
-      }
+      // PRD FR-WHY-10: whey outside the limits may be accepted, with a justification; it is then flagged for review.
       if (
-        item.facts.appearance === 'abnormal' ||
-        item.facts.odour === 'abnormal' ||
-        item.facts.container_condition === 'damaged'
+        receptionIssues(item.facts, demoConfig.definition.reception_measurements ?? []).length &&
+        String(p.reason ?? '').trim().length < 5
       )
-        return 'reviewOutsideLimits';
+        return 'overrideReasonRequired';
     }
     if (p.outcome === 'released') {
       if (problems.has(String(p.lot_id)) || problems.has(item.batch ?? '')) return 'reviewProblemsFirst';

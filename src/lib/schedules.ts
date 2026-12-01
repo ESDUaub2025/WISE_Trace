@@ -63,13 +63,41 @@ export function stageTimeline(lot: Lot, events: Row[], config: Config, now = Dat
     };
   });
 }
+/** Steps that take longer than a working day are left alone for days; they are not "next to do" until they are due. */
+export const multiDayHours = 12;
+
+/** How long the batch has been in its current step, and how long that step usually takes. */
+export function stageProgress(data: Snapshot, lot: Lot, now = Date.now()) {
+  const config = lotConfig(data, lot);
+  const stage = config.definition.stages.find((s) => s.key === lot.stage);
+  const current = stageTimeline(lot, data.stageEvents, config, now).at(-1);
+  const started = current ? Date.parse(String(current.observed_at)) : Date.parse(lot.observed_at);
+  const elapsedHours = Math.max(0, (now - started) / 3600000);
+  const expectedHours = stage?.expected_hours;
+  const multiDay = (expectedHours ?? 0) > multiDayHours;
+  return {
+    stage,
+    started,
+    elapsedHours,
+    expectedHours,
+    multiDay,
+    /** Day 1 is the day the step started. */
+    day: Math.floor(elapsedHours / 24) + 1,
+    days: expectedHours ? Math.round(expectedHours / 24) : undefined,
+    /** Too soon to finish: under three quarters of the usual time. */
+    early: multiDay && expectedHours !== undefined && elapsedHours < expectedHours * 0.75,
+  };
+}
+
 export function localProductionTasks(data: Snapshot, now = Date.now()): Task[] {
   const result: Task[] = [];
   for (const lot of data.lots.filter((l) => l.type === 'batch' && ['draft', 'in_production'].includes(l.state))) {
     const config = lotConfig(data, lot);
     const current = stageTimeline(lot, data.stageEvents, config, now).at(-1);
     const start = current ? Date.parse(String(current.observed_at)) : Date.parse(lot.observed_at);
-    for (const check of config.definition.checkpoints.filter((c) => c.stage === lot.stage && c.required)) {
+    for (const check of config.definition.checkpoints.filter(
+      (c) => c.stage === lot.stage && (c.required || c.interval_hours),
+    )) {
       const records = data.records.filter(
         (r) =>
           r.lot_id === lot.id &&

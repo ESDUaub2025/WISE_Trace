@@ -9,8 +9,8 @@ describe('a first-time person', () => {
     const questions = defaultSettings.questions.receive;
     const resolved = resolveQuestions(questions, rememberedReceipt(snapshot(), newSupplier, questions));
     expect(resolved.usual).toEqual([]);
-    // Defaults still save typing: they pre-fill the question instead.
-    expect(startingAnswers(resolved).hours_since_made).toBe(3);
+    // The whey's age is asked fresh every time and never pre-filled: a wrong default sets a wrong use-by time.
+    expect(startingAnswers(resolved).hours_since_made).toBeUndefined();
     expect(resolved.ask.map((q) => q.key)).toContain('hours_since_made');
   });
   it('packs the first time with the usual pouch pre-selected but asked', () => {

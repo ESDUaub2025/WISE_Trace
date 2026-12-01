@@ -70,12 +70,12 @@
       "lifecycle": "IMPLEMENTED",
       "run_status": "IDLE",
       "result": "PASS",
-      "evidence_id": "6cd56c8c30454cf2a9a07c47d92dffd9",
-      "evidence_path": ".projectgraph/evidence/CMP_GOOGLE_FILE_BACKEND/20261115T194419+0000-6cd56c8c.json",
-      "verified_at": "2026-11-15T19:44:19+00:00",
-      "self_fingerprint": "sha256:2b9f51dc3441cce20a2f9d0d538da587e3322ab99fd2c48375b67339f9447949",
+      "evidence_id": "e4f5dd4de81e44bdbc58e123d69fa21c",
+      "evidence_path": ".projectgraph/evidence/CMP_GOOGLE_FILE_BACKEND/20261201T104641+0000-e4f5dd4d.json",
+      "verified_at": "2026-12-01T10:46:41+00:00",
+      "self_fingerprint": "sha256:41275e1aad7cf1a94c477a9a7557a301231df41d162fdb58416703106a6eacd6",
       "dep_fingerprint": "sha256:b78b473e733eacde44db4df4b21de8e4161f41c8e89a48f13f30cadc726b3f2d",
-      "git_commit": "f317f6fc552bfdf18d7225c93e7ce1f541271222",
+      "git_commit": "9c587ceb68206b9e35ccd4e74472e1c342eade79",
       "attestations": [],
       "history": [
         {
@@ -138,6 +138,13 @@
           "result": "PASS",
           "actor": "cli",
           "evidence_id": "6cd56c8c30454cf2a9a07c47d92dffd9"
+        },
+        {
+          "at": "2026-12-01T10:46:41+00:00",
+          "event": "verify",
+          "result": "PASS",
+          "actor": "cli",
+          "evidence_id": "e4f5dd4de81e44bdbc58e123d69fa21c"
         }
       ]
     },
@@ -246,12 +253,12 @@
       "lifecycle": "IMPLEMENTED",
       "run_status": "IDLE",
       "result": "PASS",
-      "evidence_id": "8482e26d9a7b43a4a2bfca329f91652c",
-      "evidence_path": ".projectgraph/evidence/CMP_SIMPLE_APP/20261115T194257+0000-8482e26d.json",
-      "verified_at": "2026-11-15T19:42:57+00:00",
-      "self_fingerprint": "sha256:1f6c8079b5a5b2f1672a80a192e6548285d039c700221f43d9ed4815fe709774",
-      "dep_fingerprint": "sha256:05693858fafcca6af88b1c6ab33e62452a2e7469f09f94b313ce93a48a6aa143",
-      "git_commit": "f317f6fc552bfdf18d7225c93e7ce1f541271222",
+      "evidence_id": "356a244c59e042e7a3a88339768dcefd",
+      "evidence_path": ".projectgraph/evidence/CMP_SIMPLE_APP/20261201T104228+0000-356a244c.json",
+      "verified_at": "2026-12-01T10:42:28+00:00",
+      "self_fingerprint": "sha256:3855bf239781eb991cb1dec8c7b9e217d54bd80559631c5b9836e6dcfb944320",
+      "dep_fingerprint": "sha256:80337f303a77253f8e0f8b25e15f766a5856821602b6c66c43e2563e36c0af2f",
+      "git_commit": "9c587ceb68206b9e35ccd4e74472e1c342eade79",
       "attestations": [],
       "history": [
         {
@@ -350,6 +357,19 @@
           "result": "PASS",
           "actor": "cli",
           "evidence_id": "8482e26d9a7b43a4a2bfca329f91652c"
+        },
+        {
+          "at": "2026-11-27T10:44:52+00:00",
+          "event": "begin",
+          "actor": "cli",
+          "previous_status": "STALE"
+        },
+        {
+          "at": "2026-12-01T10:42:28+00:00",
+          "event": "verify",
+          "result": "PASS",
+          "actor": "cli",
+          "evidence_id": "356a244c59e042e7a3a88339768dcefd"
         }
       ]
     },
@@ -357,12 +377,12 @@
       "lifecycle": "IMPLEMENTED",
       "run_status": "IDLE",
       "result": "PASS",
-      "evidence_id": "e1f66605ba1c4a94a5905eb656da093a",
-      "evidence_path": ".projectgraph/evidence/CMP_SRC/20261115T194417+0000-e1f66605.json",
-      "verified_at": "2026-11-15T19:44:17+00:00",
-      "self_fingerprint": "sha256:67822df440af506334508f0755197d8c5e6180231606e39fe917ec06bb0c402c",
-      "dep_fingerprint": "sha256:14f056b052713057149055c2add2502a08d162eeb02de661b4aa12bef685bc68",
-      "git_commit": "f317f6fc552bfdf18d7225c93e7ce1f541271222",
+      "evidence_id": "584ae37e6903402997c0196642b355cc",
+      "evidence_path": ".projectgraph/evidence/CMP_SRC/20261201T105116+0000-584ae37e.json",
+      "verified_at": "2026-12-01T10:51:16+00:00",
+      "self_fingerprint": "sha256:c33a57524fa9594f59c76fe71a89e360a6103795ed194a0b5d1fc6ccd176c298",
+      "dep_fingerprint": "sha256:44e85e8e0a694d7f70b81b2f369b2508162f582513a39e3ac3f6478a40bfd62f",
+      "git_commit": "9c587ceb68206b9e35ccd4e74472e1c342eade79",
       "attestations": [],
       "history": [
         {
@@ -659,6 +679,27 @@
           "result": "PASS",
           "actor": "cli",
           "evidence_id": "e1f66605ba1c4a94a5905eb656da093a"
+        },
+        {
+          "at": "2026-12-01T10:46:38+00:00",
+          "event": "verify",
+          "result": "FAIL",
+          "actor": "cli",
+          "evidence_id": "b2a4568cc5d0446b886ec60b74488d5b"
+        },
+        {
+          "at": "2026-12-01T10:48:59+00:00",
+          "event": "verify",
+          "result": "PASS",
+          "actor": "cli",
+          "evidence_id": "210813be350748b6a685523ddbc20183"
+        },
+        {
+          "at": "2026-12-01T10:51:16+00:00",
+          "event": "verify",
+          "result": "PASS",
+          "actor": "cli",
+          "evidence_id": "584ae37e6903402997c0196642b355cc"
         }
       ]
     },
@@ -4147,6 +4188,19 @@
       "history": []
     },
     "F_SRC_TEST_SETUP_TS": {
+      "lifecycle": "IMPLEMENTED",
+      "run_status": "IDLE",
+      "result": null,
+      "evidence_id": null,
+      "evidence_path": null,
+      "verified_at": null,
+      "self_fingerprint": null,
+      "dep_fingerprint": null,
+      "git_commit": null,
+      "attestations": [],
+      "history": []
+    },
+    "F_SRC_WORKER_CLOSELOT_TSX": {
       "lifecycle": "IMPLEMENTED",
       "run_status": "IDLE",
       "result": null,

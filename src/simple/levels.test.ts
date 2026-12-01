@@ -148,19 +148,27 @@ describe('everyday names', () => {
     today: 'today',
     yesterday: 'yesterday',
   };
-  it('names lots by what and when, with the supplier for whey', () => {
+  it('names lots by what and when they were made, with the supplier for whey', () => {
     const whey = lot({ id: 'w', type: 'whey', supplier_id: cedar.id, observed_at: '2026-10-27T06:00:00Z' });
-    expect(friendlyName(whey, [whey], [cedar], now, 'en', words)).toBe('Whey · today · Cedar Dairy');
+    expect(friendlyName(whey, [whey], [cedar], now, 'en', words)).toBe('Whey · 27 Oct 08:00 · Cedar Dairy');
     const tuesday = lot({ id: 'b', type: 'batch', observed_at: '2026-10-20T09:00:00Z' });
-    expect(friendlyName(tuesday, [tuesday], [], now, 'en', words)).toBe('Kishk · 20 Oct');
+    expect(friendlyName(tuesday, [tuesday], [], now, 'en', words)).toBe('Kishk · 20 Oct 12:00');
   });
-  it('numbers lots of the same kind made the same day', () => {
+  it('keeps the same name as days pass and as other records arrive', () => {
     const a = lot({ id: 'a', type: 'batch', observed_at: '2026-10-26T06:00:00Z' }),
       b = lot({ id: 'b', type: 'batch', observed_at: '2026-10-26T09:00:00Z' });
+    const later = new Date('2026-11-05T09:00:00Z');
+    expect(friendlyName(a, [a], [], now, 'en', words)).toBe(friendlyName(a, [b, a], [], later, 'en', words));
     expect([a, b].map((l) => friendlyName(l, [b, a], [], now, 'en', words))).toEqual([
-      'Kishk 1 · yesterday',
-      'Kishk 2 · yesterday',
+      'Kishk · 26 Oct 08:00',
+      'Kishk · 26 Oct 11:00',
     ]);
+  });
+  it('writes Arabic names with Western digits (PRD 11.2)', () => {
+    const a = lot({ id: 'a', type: 'batch', observed_at: '2026-10-26T06:00:00Z' });
+    const name = friendlyName(a, [a], [], now, 'ar', { ...words, batch: 'كشك' });
+    expect(name).toContain('08:00');
+    expect(name).not.toMatch(/[٠-٩]/);
   });
   it("uses the weekday within the last week, in the person's language", () => {
     expect(dayLabel('2026-10-24T09:00:00Z', now, 'en', words)).toBe('Saturday');
