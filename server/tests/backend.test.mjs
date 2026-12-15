@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Pool } from 'pg';
@@ -49,7 +49,10 @@ test('standalone PostgreSQL, real HTTP authentication and permissions', { timeou
   await migrate(pool); // applying twice must be harmless
 
   await t.test('empty installation has all migrations and no generated records', async () => {
-    assert.equal((await pool.query('select count(*)::int as n from wise_auth.migration')).rows[0].n, 94);
+    const migrations = (await readdir(new URL('../migrations/', import.meta.url))).filter((name) =>
+      name.endsWith('.sql'),
+    );
+    assert.equal((await pool.query('select count(*)::int as n from wise_auth.migration')).rows[0].n, migrations.length);
     assert.equal((await pool.query('select count(*)::int as n from public.lot')).rows[0].n, 0);
     assert.equal((await pool.query('select count(*)::int as n from public.membership')).rows[0].n, 0);
     assert.equal(
