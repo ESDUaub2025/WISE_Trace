@@ -95,6 +95,13 @@ export interface Config {
     blending_enabled: boolean;
     self_release: boolean;
     lab_before_release: boolean;
+    /** Project lead rules (Dec 2026), applied by the server when the approved procedure turns them on. */
+    blocking_checks?: 'required' | 'critical';
+    require_whey?: boolean;
+    auto_accept_whey?: boolean;
+    worker_problem_fix?: boolean;
+    auto_release?: boolean;
+    jars_out?: boolean;
     reception_measurements?: ReceptionMeasurement[];
     packaging_options?: string[];
     shelf_life_by_package?: Record<string, number>;

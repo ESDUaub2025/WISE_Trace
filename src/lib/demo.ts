@@ -42,6 +42,14 @@ export const demoConfig: Config = {
     blending_enabled: false,
     self_release: false,
     lab_before_release: false,
+    // The project lead's rules (Dec 2026): only critical checks block, whey first, automatic acceptance and
+    // release, workers close fixed problems, and jars out of stock. The server applies them from these switches.
+    blocking_checks: 'critical',
+    require_whey: true,
+    auto_accept_whey: true,
+    worker_problem_fix: true,
+    auto_release: true,
+    jars_out: true,
     whey_max_age_hours: 48,
     shelf_life_days: 180,
     // Four pages for the worker (project lead, Dec 2026): Mix, Ferment, Dry, Pack.

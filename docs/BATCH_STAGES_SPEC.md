@@ -113,6 +113,24 @@ No new record types. The pages write the existing actions (`receipt`, `testing_r
 - Finishing a stage (D3) is refused only when a critical check of that stage failed and was not resolved, or was never recorded.
 - The recipe is an optional `recipe` block in the procedure: kg of each ingredient per kg of whey.
 
+### 5.1 Server build (Phase 3)
+
+The self-hosted server applies the same rules when the approved procedure turns them on
+(migration `202612150095_lead_rules.sql`). A procedure without these switches keeps the PRD rules. The sample
+procedure turns them all on.
+
+| Switch | Rule |
+|---|---|
+| `blocking_checks: 'critical'` | D3: a stage is refused only when a critical check of that stage was never recorded or has an open problem. Release, photo and interval gates count only critical required checks. |
+| `require_whey: true` | D1: a batch cannot leave its first stage without whey added to it. |
+| `auto_accept_whey: true` | D2: a whey receipt within every reception spec, within its maximum age, with normal appearance, odour and container, is accepted at once. Any other receipt stays `received` for a person. |
+| `worker_problem_fix: true` | D4: the new `problem_fix` action (`lot_id`, `definition_key`, `corrective_action`) closes a check's open problems once its latest record passed. A held batch, and its held jars, go back to their earlier state when no critical problem is left. An earlier stage's check can be recorded again while it has an open problem. |
+| `auto_release: true` | Jars are released when packed if the batch has no open problem (a yield outside the range opens one), its blocking checks are on record and the lab rule is met. Otherwise they wait, and enter stock when the worker closes the last problem. More jars can be packed from a released batch. |
+| `jars_out: true` | `movement` accepts `sold`, `given`, `used` and `damaged` for jars. The first three need released, in-date jars without a critical problem. They are kept as `sold`, `distributed`, `distributed` and `disposed`, with the worker's reason. |
+
+Automatic acceptance and release write a `decision` with `automatic = true` and no PIN sign-off. A person's
+decision still needs one. Automatically released batches carry `wise_review` so a supervisor can look at them later.
+
 ## 6. Delivery
 
 | Phase | Content |
@@ -125,4 +143,5 @@ No new record types. The pages write the existing actions (`receipt`, `testing_r
 
 - Recipe ratios, fermentation and drying durations (D7): the lead will send them.
 - Which checks are critical is set per check in the procedure; the sample marks hygiene as critical.
-- The server build still applies the PRD rules (supervisor closes critical problems, all required checks before advancing) until Phase 3.
+- The server build applies these rules only through the procedure switches (section 5.1). Its producer screens still use the
+  earlier workspace; moving them to this worker app is still to be decided.

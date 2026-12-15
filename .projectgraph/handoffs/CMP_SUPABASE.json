@@ -106,5 +106,23 @@
       "linked_worktree": false,
       "git_common_dir": "D:\\Programing\\WISE_Trace\\.git"
     }
+  },
+  {
+    "node": "CMP_SUPABASE",
+    "note": "Phase 3 server rules done (uncommitted): migration 202612150095_lead_rules.sql adds SOP switches blocking_checks='critical', require_whey, auto_accept_whey, worker_problem_fix (new problem_fix sync action), auto_release, jars_out; decision.automatic with nullable signoff_id. Tests: server/tests/sql/lead-rules.test.sql (45), test:db 351 pass, concurrency pass, verify PASS. demoConfig turns switches on; spec section 5.1 documents them. Fixtures unchanged (PRD behaviour still tested).",
+    "next_action": "Commit when the user asks. Open: server-mode client still uses SimpleWorkspace and file-only actions testing_review/testing_resolve; decide whether producers move to WorkerWorkspace and map testing_resolve -> problem_fix. Recipe (D7) and producer usability test pending from the lead.",
+    "actor": "mcp",
+    "kind": "agent-or-user-assertion",
+    "at": "2026-12-15T10:24:53.351790+00:00",
+    "git": {
+      "available": true,
+      "commit": "c7101d6d13df957832325dc749bfad984a61bf78",
+      "short_commit": "c7101d6d13df",
+      "branch": "master",
+      "dirty": true,
+      "worktree": "D:\\Programing\\WISE_Trace",
+      "linked_worktree": false,
+      "git_common_dir": "D:\\Programing\\WISE_Trace\\.git"
+    }
   }
 ]

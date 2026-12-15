@@ -756,12 +756,12 @@
       "lifecycle": "IMPLEMENTED",
       "run_status": "IDLE",
       "result": "PASS",
-      "evidence_id": "ad882d975bcf4a8f8762400bdded3baa",
-      "evidence_path": ".projectgraph/evidence/CMP_SUPABASE/20261111T123149+0000-ad882d97.json",
-      "verified_at": "2026-11-11T12:31:49+00:00",
-      "self_fingerprint": "sha256:9ca1da5dca370d567b688c21058dedb2fb1b724cc09483c31d57f6837b0dafde",
+      "evidence_id": "1efbcce4c4574bceb6cf49e554dd6638",
+      "evidence_path": ".projectgraph/evidence/CMP_SUPABASE/20261215T102436+0000-1efbcce4.json",
+      "verified_at": "2026-12-15T10:24:36+00:00",
+      "self_fingerprint": "sha256:70aae46022d69bb5f5c18bcc2236589faf4198a46e119de8cd1c22f26d0bb7c6",
       "dep_fingerprint": "sha256:be979afd75f4fe2c3eb8c110c29d9a5a36b718d1ab920478ac7159d48a163cb9",
-      "git_commit": "f317f6fc552bfdf18d7225c93e7ce1f541271222",
+      "git_commit": "c7101d6d13df957832325dc749bfad984a61bf78",
       "attestations": [],
       "history": [
         {
@@ -955,6 +955,20 @@
           "result": "PASS",
           "actor": "cli",
           "evidence_id": "ad882d975bcf4a8f8762400bdded3baa"
+        },
+        {
+          "at": "2026-12-15T10:13:08+00:00",
+          "event": "begin",
+          "actor": "mcp",
+          "reason": "Phase 3: lead rules (critical stage gate, auto whey acceptance, worker problem fix, auto release, jars-out types) as SOP switches",
+          "previous_status": "VERIFIED"
+        },
+        {
+          "at": "2026-12-15T10:24:36+00:00",
+          "event": "verify",
+          "result": "PASS",
+          "actor": "mcp",
+          "evidence_id": "1efbcce4c4574bceb6cf49e554dd6638"
         }
       ]
     },
@@ -4221,6 +4235,58 @@
       "attestations": [],
       "history": []
     },
+    "F_SRC_WORKER_BATCH_BATCHPAGE_TSX": {
+      "lifecycle": "IMPLEMENTED",
+      "run_status": "IDLE",
+      "result": null,
+      "evidence_id": null,
+      "evidence_path": null,
+      "verified_at": null,
+      "self_fingerprint": null,
+      "dep_fingerprint": null,
+      "git_commit": null,
+      "attestations": [],
+      "history": []
+    },
+    "F_SRC_WORKER_BATCH_CHECKCARD_TSX": {
+      "lifecycle": "IMPLEMENTED",
+      "run_status": "IDLE",
+      "result": null,
+      "evidence_id": null,
+      "evidence_path": null,
+      "verified_at": null,
+      "self_fingerprint": null,
+      "dep_fingerprint": null,
+      "git_commit": null,
+      "attestations": [],
+      "history": []
+    },
+    "F_SRC_WORKER_BATCH_PHASES_TEST_TS": {
+      "lifecycle": "IMPLEMENTED",
+      "run_status": "IDLE",
+      "result": null,
+      "evidence_id": null,
+      "evidence_path": null,
+      "verified_at": null,
+      "self_fingerprint": null,
+      "dep_fingerprint": null,
+      "git_commit": null,
+      "attestations": [],
+      "history": []
+    },
+    "F_SRC_WORKER_BATCH_PHASES_TS": {
+      "lifecycle": "IMPLEMENTED",
+      "run_status": "IDLE",
+      "result": null,
+      "evidence_id": null,
+      "evidence_path": null,
+      "verified_at": null,
+      "self_fingerprint": null,
+      "dep_fingerprint": null,
+      "git_commit": null,
+      "attestations": [],
+      "history": []
+    },
     "F_SRC_WORKER_CLOSELOT_TSX": {
       "lifecycle": "IMPLEMENTED",
       "run_status": "IDLE",
@@ -4300,6 +4366,32 @@
       "history": []
     },
     "F_SRC_WORKER_PREPARATION_TSX": {
+      "lifecycle": "IMPLEMENTED",
+      "run_status": "IDLE",
+      "result": null,
+      "evidence_id": null,
+      "evidence_path": null,
+      "verified_at": null,
+      "self_fingerprint": null,
+      "dep_fingerprint": null,
+      "git_commit": null,
+      "attestations": [],
+      "history": []
+    },
+    "F_SRC_WORKER_RECEIVEPAGE_TSX": {
+      "lifecycle": "IMPLEMENTED",
+      "run_status": "IDLE",
+      "result": null,
+      "evidence_id": null,
+      "evidence_path": null,
+      "verified_at": null,
+      "self_fingerprint": null,
+      "dep_fingerprint": null,
+      "git_commit": null,
+      "attestations": [],
+      "history": []
+    },
+    "F_SRC_WORKER_STOCKPAGE_TSX": {
       "lifecycle": "IMPLEMENTED",
       "run_status": "IDLE",
       "result": null,
