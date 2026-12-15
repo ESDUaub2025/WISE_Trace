@@ -4,8 +4,14 @@ import { stageProgress } from '../lib/schedules';
 import { nextForBatch, type Job } from '../simple/jobs';
 import type { WorkerWord } from './copy';
 
-export const taskPath = (job: Job) =>
-  `/task/${job.pipeline}/${job.lotId ?? ''}${job.checkpoint ? '/' + encodeURIComponent(job.checkpoint) : ''}`;
+/** Where a job is done: a batch's work on its stage page, a delivery's decision on its whey page. */
+export const taskPath = (job: Job) => {
+  if (job.pipeline === 'receive') return '/receive';
+  if (job.pipeline === 'decide' && job.lotId) return `/whey/${job.lotId}`;
+  if (job.pipeline === 'batch') return '/batch/new';
+  if (['check', 'stage', 'add', 'pack'].includes(job.pipeline) && job.lotId) return `/batch/${job.lotId}`;
+  return `/task/${job.pipeline}/${job.lotId ?? ''}${job.checkpoint ? '/' + encodeURIComponent(job.checkpoint) : ''}`;
+};
 
 export function nextJob(data: Snapshot, lot: Lot): Job | undefined {
   if (lot.sync_status === 'conflict') return undefined;

@@ -14,7 +14,7 @@ import { useText } from './text';
 import { fileTesting } from '../testing/file-mode';
 import { useWorkerText } from '../worker/copy';
 
-const wheySuppliers = (suppliers: Supplier[]) => {
+export const wheySuppliers = (suppliers: Supplier[]) => {
   const active = suppliers.filter((s) => s.status !== 'suspended');
   const dairy = active.filter((s) => ['dairy', 'labneh', 'whey'].includes(s.type));
   return dairy.length ? dairy : active;
@@ -266,7 +266,7 @@ function ReceiveFrom({
   );
 }
 
-function Reading({
+export function Reading({
   rule,
   label,
   value,
@@ -332,7 +332,7 @@ function Reading({
 }
 
 /** A reading no instrument could show (pH 14 whey, 500 °C): a typing slip, asked again before it is saved. */
-function implausible(rule: ReceptionMeasurement, value: unknown) {
+export function implausible(rule: ReceptionMeasurement, value: unknown) {
   return (
     typeof value === 'number' &&
     ((rule.min_plausible !== undefined && value < rule.min_plausible) ||

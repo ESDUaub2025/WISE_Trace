@@ -142,5 +142,23 @@
       "linked_worktree": false,
       "git_common_dir": "D:\\Programing\\WISE_Trace\\.git"
     }
+  },
+  {
+    "node": "CMP_SIMPLE_APP",
+    "note": "Phase 1 of docs/BATCH_STAGES_SPEC.md built in the file-testing worker app: one-page receive with automatic acceptance (src/worker/ReceivePage.tsx), batch stage pages Mix/Ferment/Dry/Pack with sidebar/step bar (src/worker/batch/), critical-only blocking and worker fix + recheck (testing_resolve with definition_key), Today batch rows, routes /receive /whey/:id /batch/new /batch/:id/:phase with redirects from old /task paths. tests/file-testing.spec.ts rewritten for the new pages (17 pass). Not committed.",
+    "next_action": "Phase 2: Stock page with 'Jars out' (movement) replacing the sale screens, automatic stock release; then Phase 3 server parity (SimpleWorkspace/FullWorkspace still use the old flows). Recipe amounts await the project lead (D7).",
+    "actor": "mcp",
+    "kind": "agent-or-user-assertion",
+    "at": "2026-12-15T09:40:30.340220+00:00",
+    "git": {
+      "available": true,
+      "commit": "07c047f4482b42de682d688111fa243550ba9431",
+      "short_commit": "07c047f4482b",
+      "branch": "master",
+      "dirty": true,
+      "worktree": "D:\\Programing\\WISE_Trace",
+      "linked_worktree": false,
+      "git_common_dir": "D:\\Programing\\WISE_Trace\\.git"
+    }
   }
 ]

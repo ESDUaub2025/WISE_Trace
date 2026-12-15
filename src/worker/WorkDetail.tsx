@@ -8,7 +8,7 @@ import { lotConfig } from '../lib/schedules';
 import { measurementUnit } from '../lib/receipts';
 import { useNames } from '../simple/context';
 import { useText } from '../simple/text';
-import { isLastStage, suggestDecision } from '../simple/payloads';
+import { suggestDecision } from '../simple/payloads';
 import { Step, Done } from '../simple/ui';
 import { useWorkerText, type WorkerWord } from './copy';
 import {
@@ -234,33 +234,20 @@ export function WorkDetail({
   const hasProblem = openProblems(data, lot.id).length > 0;
   const inProduction = lot.type === 'batch' && ['draft', 'in_production'].includes(lot.state);
   const actions: { label: string; path: string; quiet?: boolean }[] = [];
+  // A batch's checks, steps, ingredients and packing are all on its own stage page.
+  if (lot.type === 'batch' && (inProduction || lot.state === 'awaiting_review'))
+    actions.push({ label: w('openBatch'), path: `/batch/${lot.id}` });
   // Finishing a long step early is still possible, but it is not presented as the thing to do.
-  if (job) actions.push({ label: w(jobWord(job)), path: taskPath(job), quiet: waitingOnTime(data, lot, job) });
-  if (inProduction) {
-    const config = lotConfig(data, lot);
-    for (const check of config.definition.checkpoints.filter((c) => c.stage === lot.stage && !c.required))
-      if (!(job?.pipeline === 'check' && job.checkpoint === check.key))
-        actions.push({
-          label: w('recordOptional').replace('{{name}}', arabic ? check.label.ar : check.label.en),
-          path: `/task/check/${lot.id}/${encodeURIComponent(check.key)}`,
-          // When it is due it is already the main action above; otherwise it is there if wanted.
-          quiet: true,
-        });
-    actions.push({ label: w('addInput'), path: `/task/add/${lot.id}`, quiet: true });
-  }
+  else if (job) actions.push({ label: w(jobWord(job)), path: taskPath(job), quiet: waitingOnTime(data, lot, job) });
   if (lot.type === 'packaging' && ['awaiting_review', 'hold'].includes(lot.state))
     actions.push({ label: w('reviewPack'), path: `/review/${lot.id}` });
-  if (lot.type === 'batch' && lot.state === 'awaiting_review' && isLastStage(lotConfig(data, lot), lot))
-    actions.push({ label: w('packMore'), path: `/task/pack/${lot.id}` });
   if (
     lot.type === 'whey' &&
     lot.state === 'accepted' &&
     (lot.available ?? 0) > 0 &&
     (!lot.expires_at || Date.parse(lot.expires_at) > Date.now())
   )
-    actions.push({ label: w('batch'), path: `/task/batch/${lot.id}` });
-  if (lot.type === 'packaging' && lot.state === 'released' && (lot.available ?? 0) > 0)
-    actions.push({ label: w('sell'), path: `/task/sell/${lot.id}` });
+    actions.push({ label: w('startWithIt'), path: '/batch/new' });
   // A leftover can be finished at any time; for rejected or expired whey it is the next job (offered above).
   if (
     lot.type === 'whey' &&

@@ -20,7 +20,12 @@ const object = (value: unknown): Record<string, unknown> =>
 export function validateTestAction(history: Envelope[], action: Envelope, now = Date.now()): string | undefined {
   const stock = new Map<string, Stock>();
   const checks = new Map<string, Set<string>>();
-  const problems = new Set<string>();
+  // Open problems per lot: the failed check's key, or the deviation's own id for a problem raised by hand.
+  const problems = new Map<string, Set<string>>();
+  const openProblem = (lot: string, key: string) => problems.set(lot, (problems.get(lot) ?? new Set()).add(key));
+  const hasProblem = (lot: string, key?: string) =>
+    key === undefined ? !!problems.get(lot)?.size : !!problems.get(lot)?.has(key);
+  const latestPassed = new Map<string, boolean>();
   const applyAllocation = (value: Record<string, unknown>) => {
     const input = stock.get(String(value.input_lot_id));
     if (input) input.quantity -= Number(value.quantity);
@@ -63,13 +68,18 @@ export function validateTestAction(history: Envelope[], action: Envelope, now = 
       else {
         keys.delete(String(p.definition_key));
         // A check that did not pass is an open problem until someone records how it was resolved.
-        problems.add(String(p.lot_id));
+        openProblem(String(p.lot_id), String(p.definition_key));
       }
       checks.set(String(p.lot_id), keys);
+      latestPassed.set(`${String(p.lot_id)}:${String(p.definition_key)}`, values.all_ok !== false);
     }
     if (record.action === 'deviation' && !['closed', 'resolved'].includes(String(p.status)))
-      problems.add(String(p.lot_id));
-    if (record.action === 'testing_resolve') problems.delete(String(p.lot_id));
+      openProblem(String(p.lot_id), `deviation:${record.id}`);
+    // A resolve naming a check closes that check's problem (the worker's corrective action, D4); one without closes all.
+    if (record.action === 'testing_resolve') {
+      if (p.definition_key) problems.get(String(p.lot_id))?.delete(String(p.definition_key));
+      else problems.delete(String(p.lot_id));
+    }
     if (record.action === 'packaging') {
       stock.set(record.id, {
         type: 'packaging',
@@ -123,12 +133,23 @@ export function validateTestAction(history: Envelope[], action: Envelope, now = 
     const item = stock.get(String(p.lot_id));
     const index = demoConfig.definition.stages.findIndex((s) => s.key === item?.stage);
     if (!item || demoConfig.definition.stages[index + 1]?.key !== p.next_stage) return 'stageChanged';
+    // Only a critical check stops the next stage (project lead, D3): one never passed, or failed and not yet fixed.
+    // Other missing or failed checks stay visible on the batch but do not stop production.
     if (
       demoConfig.definition.checkpoints.some(
-        (c) => c.stage === item.stage && c.required && !checks.get(String(p.lot_id))?.has(c.key),
+        (c) =>
+          c.stage === item.stage &&
+          c.severity === 'critical' &&
+          (!checks.get(String(p.lot_id))?.has(c.key) || hasProblem(String(p.lot_id), c.key)),
       )
     )
       return 'stageChecksFirst';
+  }
+  if (action.action === 'testing_resolve') {
+    if (String(p.reason ?? '').trim().length < 3) return 'reasonRequired';
+    // The system rechecks the requirement before a check's problem is closed (project lead, D4).
+    if (p.definition_key && latestPassed.get(`${String(p.lot_id)}:${String(p.definition_key)}`) !== true)
+      return 'recheckFirst';
   }
   const allocations =
     action.action === 'batch' && Array.isArray(p.allocations)
@@ -219,7 +240,7 @@ export function validateTestAction(history: Envelope[], action: Envelope, now = 
     if (p.outcome === 'accepted') {
       if (item.generation && Date.parse(item.generation) + demoConfig.definition.whey_max_age_hours * 3600000 <= now)
         return 'wheyNotAccepted';
-      if (problems.has(String(p.lot_id))) return 'reviewProblemsFirst';
+      if (hasProblem(String(p.lot_id))) return 'reviewProblemsFirst';
       // PRD FR-WHY-10: whey outside the limits may be accepted, with a justification; it is then flagged for review.
       if (
         receptionIssues(item.facts, demoConfig.definition.reception_measurements ?? []).length &&
@@ -228,7 +249,7 @@ export function validateTestAction(history: Envelope[], action: Envelope, now = 
         return 'overrideReasonRequired';
     }
     if (p.outcome === 'released') {
-      if (problems.has(String(p.lot_id)) || problems.has(item.batch ?? '')) return 'reviewProblemsFirst';
+      if (hasProblem(String(p.lot_id)) || hasProblem(item.batch ?? '')) return 'reviewProblemsFirst';
       if (demoConfig.definition.checkpoints.some((c) => c.required && !checks.get(item.batch ?? '')?.has(c.key)))
         return 'reviewChecksFirst';
     }

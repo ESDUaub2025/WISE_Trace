@@ -750,10 +750,11 @@
   "expiredStock": "This stock is past its best-before date.",
   "reasonRequired": "Write a short reason for this decision.",
   "stageChanged": "This batch has moved on since you opened it. Refresh and continue from its current step.",
-  "stageChecksFirst": "Record the required check for this step before moving on.",
+  "stageChecksFirst": "A critical check of this step is not right yet. Fix it and check again before moving on.",
   "batchStopped": "This batch was stopped. Nothing more can be recorded on it.",
   "batchAlreadyPacked": "This batch has packed kishk. Review the packed kishk instead of stopping the batch.",
   "yieldReasonRequired": "The packed amount is outside the expected range for the ingredients used. Explain the difference before saving.",
   "overrideReasonRequired": "Write why you are accepting it anyway (at least a few words). It will be flagged for review.",
-  "lotClosed": "This delivery is already finished."
+  "lotClosed": "This delivery is already finished.",
+  "recheckFirst": "Check again first: the problem closes when the check passes."
 }

@@ -13,7 +13,6 @@ import {
   Package,
   Plus,
   Search,
-  ShoppingBag,
   UserRound,
 } from 'lucide-react';
 import { useIdentity, useSession } from '../session/SessionProvider';
@@ -26,7 +25,6 @@ import { mergeSettings, defaultSettings } from '../simple/settings';
 import { Receive } from '../simple/receive';
 import { AddInput, Check as RecordCheck, MoveStage, StartBatch } from '../simple/production';
 import { Pack, Sell } from '../simple/sales';
-import { packableBatches, sellableLots } from '../simple/payloads';
 import { resolveJob, type Job } from '../simple/jobs';
 import type { PipelineProps } from '../simple/flow';
 import type { Snapshot } from '../lib/data';
@@ -38,6 +36,9 @@ import { PendingChanges } from './PendingChanges';
 import { db, discardConflict } from '../offline/db';
 import { clearWorkerDraft } from './drafts';
 import { Problem, StopBatch, TestReview, WorkDetail } from './WorkDetail';
+import { ReceivePage, WheyOutcome } from './ReceivePage';
+import { BatchPage } from './batch/BatchPage';
+import { phaseSummaries } from './batch/phases';
 import { useWorkerText } from './copy';
 import { dateText, jobWord, lotStatus, nextJob, taskPath, waitingOnTime } from './model';
 import '../simple/simple.css';
@@ -83,13 +84,16 @@ export default function WorkerWorkspace() {
   const mainRef = useRef<HTMLDivElement>(null);
   const segments = location.pathname.split('/').filter(Boolean);
   const screen = segments[0] ?? 'today';
-  const inTask = ['task', 'review', 'problem', 'stop'].includes(screen);
+  // Screens whose answers are lost on leaving: leaving them asks first.
+  const inTask = ['task', 'review', 'problem', 'stop', 'receive'].includes(screen);
   // (task/add/<batch> adds whey or ingredients to a batch under way)
+  // Pages with forms on them: background refreshes wait, so nothing moves while someone is typing.
+  const editing = inTask || ['prepare', 'receive', 'batch', 'whey'].includes(screen);
 
   useEffect(() => {
-    pauseBackground(inTask || screen === 'prepare');
+    pauseBackground(editing);
     return () => pauseBackground(false);
-  }, [inTask, screen, pauseBackground]);
+  }, [editing, pauseBackground]);
 
   useEffect(() => {
     // Start each screen at the very top, so the connection indicator and account button stay in view.
@@ -105,15 +109,33 @@ export default function WorkerWorkspace() {
   }, [location.pathname]);
 
   useEffect(() => {
-    const supported = ['today', 'work', 'help', 'prepare', 'task', 'review', 'problem', 'stop'];
+    // The one-question-per-screen receive, decision and start-batch jobs now live on their own pages.
+    const [, pipeline, id] = location.pathname.split('/').filter(Boolean);
+    const moved =
+      screen === 'task'
+        ? pipeline === 'receive'
+          ? '/receive'
+          : pipeline === 'decide' && id
+            ? `/whey/${id}`
+            : pipeline === 'batch' && !id
+              ? '/batch/new'
+              : ['check', 'stage', 'pack'].includes(pipeline) && id
+                ? `/batch/${id}`
+                : undefined
+        : undefined;
+    if (moved) {
+      void navigate(moved, { replace: true });
+      return;
+    }
+    const supported = ['today', 'work', 'help', 'prepare', 'task', 'review', 'problem', 'stop', 'receive', 'batch', 'whey'];
     if (!supported.includes(screen))
       void navigate(screen === 'batches' || screen === 'whey' || screen === 'inventory' ? '/work' : '/today', {
         replace: true,
       });
-  }, [screen, navigate]);
+  }, [screen, location.pathname, navigate]);
 
   const go = (path: string) => {
-    if (inTask && !document.querySelector('.s-done')) setLeaveTo(path);
+    if (inTask && !document.querySelector('.s-done, [data-saved]')) setLeaveTo(path);
     else void navigate(path);
   };
   // Every job opened from a "Next" button starts fresh, even when it is the same screen as the finished one
@@ -164,6 +186,37 @@ export default function WorkerWorkspace() {
         )}
       </main>
     );
+  else if (screen === 'receive')
+    content = (
+      <ReceivePage
+        key={location.search}
+        data={data}
+        identity={identity}
+        refresh={refreshSaved}
+        returnTo={new URLSearchParams(location.search).get('return')}
+      />
+    );
+  else if (screen === 'whey')
+    content =
+      lot && lot.type === 'whey' ? (
+        <WheyOutcome key={lot.id} data={data} identity={identity} refresh={refreshSaved} lot={lot} />
+      ) : (
+        <Missing refresh={refresh} />
+      );
+  else if (screen === 'batch')
+    content =
+      lotId === 'new' || (lot && lot.type === 'batch') ? (
+        <BatchPage
+          key={lotId}
+          data={data}
+          identity={identity}
+          refresh={refreshSaved}
+          lotId={lotId!}
+          phaseKey={segments[2]}
+        />
+      ) : (
+        <Missing refresh={refresh} />
+      );
   else if (screen === 'prepare')
     content = <Preparation key={location.search} data={data} identity={identity} refresh={refresh} />;
   else if (screen === 'task') {
@@ -188,8 +241,9 @@ export default function WorkerWorkspace() {
         identity,
         settings,
         cooperativeCode: 'TEST',
-        onClose: home,
-        onCompleted: completed,
+        // Adding whey or ingredients is opened from a batch page, and goes back to it.
+        onClose: pipeline === 'add' && lotId ? () => go(`/batch/${lotId}`) : home,
+        onCompleted: pipeline === 'add' && lotId ? () => void navigate(`/batch/${lotId}`) : completed,
         onSaved: refreshSaved,
         open,
         onPrepare: prepare,
@@ -363,6 +417,38 @@ function LotRow({ data, lot }: { data: Snapshot; lot: Lot }) {
   );
 }
 
+/** A batch under way: its name and its four stages at a glance, opening on the stage it is at. */
+function BatchRow({ data, lot }: { data: Snapshot; lot: Lot }) {
+  const { w, arabic } = useWorkerText();
+  const name = useNames();
+  const navigate = useNavigate();
+  const summaries = phaseSummaries(data, lot);
+  const current = summaries.find((s) => s.status === 'current');
+  const label = (s: (typeof summaries)[number]) => (arabic ? s.phase.label.ar : s.phase.label.en);
+  return (
+    <button className="w-lot-row" onClick={() => void navigate(`/batch/${lot.id}`)}>
+      <span className="w-lot-icon">
+        <CookingPot size={24} />
+      </span>
+      <span className="w-row-content">
+        <strong>{typeof lot.facts.name === 'string' && lot.facts.name ? lot.facts.name : name(lot)}</strong>
+        <span>
+          {current ? label(current) : lotStatus(data, lot, arabic, w)}
+          {current && 'day' in current && current.day !== undefined && current.days
+            ? ` · ${w('dayOf2').replace('{{day}}', String(current.day)).replace('{{days}}', String(current.days))}`
+            : ''}
+        </span>
+        <span className="w-ministeps" aria-hidden="true">
+          {summaries.map((s) => (
+            <i key={s.phase.key} className={`w-ministep-${s.status}${s.problems ? ' w-ministep-problem' : ''}`} />
+          ))}
+        </span>
+      </span>
+      <ChevronRight className="s-flip" size={21} />
+    </button>
+  );
+}
+
 function Today({ data, username }: { data: Snapshot; username: string }) {
   const { w, arabic } = useWorkerText();
   const name = useNames();
@@ -375,17 +461,11 @@ function Today({ data, username }: { data: Snapshot; username: string }) {
   const hero = next[0];
   // Batches under way, including the ones simply waiting for fermentation or drying to finish.
   const underWay = sorted.filter((lot) => lot.type === 'batch' && ['draft', 'in_production'].includes(lot.state));
+  // Packing is done on the batch's own page; sales are left out for now (project lead, D5).
   const actions = [
-    { key: 'receive' as const, Icon: Milk, show: !!hero || !!review || underWay.length > 0, path: '/task/receive/' },
-    // Always offered: when no whey is accepted yet, the job explains why and leads to the waiting delivery.
-    { key: 'batch' as const, Icon: CookingPot, show: true, path: '/task/batch/' },
-    {
-      key: 'pack' as const,
-      Icon: Package,
-      show: packableBatches(data).length > 0 && hero?.job?.pipeline !== 'pack',
-      path: '/task/pack/',
-    },
-    { key: 'sell' as const, Icon: ShoppingBag, show: sellableLots(data, new Date()).length > 0, path: '/task/sell/' },
+    { key: 'receive' as const, Icon: Milk, show: !!hero || !!review || underWay.length > 0, path: '/receive' },
+    // Always offered: with no usable whey, the new batch page says so and links to receiving.
+    { key: 'batch' as const, Icon: CookingPot, show: true, path: '/batch/new' },
   ].filter((a) => a.show);
   return (
     <main className="w-main">
@@ -405,7 +485,7 @@ function Today({ data, username }: { data: Snapshot; username: string }) {
           <p>{w('setupNote')}</p>
           <button
             className="w-primary"
-            onClick={() => void navigate('/prepare?section=supplier&return=%2Ftask%2Freceive%2F')}
+            onClick={() => void navigate('/prepare?section=supplier&return=%2Freceive')}
           >
             <Plus size={21} />
             {w('addSupplier')}
@@ -439,7 +519,7 @@ function Today({ data, username }: { data: Snapshot; username: string }) {
           </span>
           <h2>{data.lots.length ? w('noTasks') : w('receive')}</h2>
           <p>{data.lots.length ? w('noTasksNote') : w('emptyNote')}</p>
-          <button className="w-primary" onClick={() => void navigate('/task/receive/')}>
+          <button className="w-primary" onClick={() => void navigate('/receive')}>
             <Milk size={21} />
             {w('receive')}
           </button>
@@ -461,10 +541,10 @@ function Today({ data, username }: { data: Snapshot; username: string }) {
       )}
       {underWay.length > 0 && (
         <section className="w-section">
-          <h2>{w('inProgress')}</h2>
+          <h2>{w('batchesUnderWay')}</h2>
           <div className="w-list">
             {underWay.map((lot) => (
-              <LotRow key={lot.id} data={data} lot={lot} />
+              <BatchRow key={lot.id} data={data} lot={lot} />
             ))}
           </div>
         </section>
@@ -568,7 +648,7 @@ function WorkList({ data }: { data: Snapshot }) {
               {w('clear')}
             </button>
           ) : (
-            <button className="w-primary" onClick={() => void navigate('/task/receive/')}>
+            <button className="w-primary" onClick={() => void navigate('/receive')}>
               {w('receive')}
             </button>
           )}

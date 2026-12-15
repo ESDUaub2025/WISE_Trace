@@ -81,7 +81,13 @@ export interface Config {
       expected_hours?: number;
       /** What to do during this step, in plain words, shown while the batch is in it. */
       instructions?: { en: string; ar: string };
+      /** The page this step is recorded on (see `phases`). Steps without one get a page of their own. */
+      phase?: string;
     }[];
+    /** Pages of the worker batch screen, in order; each groups one or more consecutive stages (docs/BATCH_STAGES_SPEC.md). */
+    phases?: { key: string; label: { en: string; ar: string } }[];
+    /** Suggested ingredient amounts per kg of whey. Matched to recorded ingredients by name, in either language. */
+    recipe?: { ingredients: { name: { en: string; ar: string }; per_kg_whey: number }[] };
     checkpoints: Checkpoint[];
     whey_max_age_hours: number;
     shelf_life_days: number;

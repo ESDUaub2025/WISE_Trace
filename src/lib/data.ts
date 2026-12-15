@@ -444,14 +444,23 @@ export async function overlay(data: Snapshot, identity: Identity, sharedEntries?
         });
     }
     if (fileTesting && e.action === 'testing_resolve' && entry.status !== 'conflict') {
-      for (const issue of result.deviations.filter((d) => d.lot_id === p.lot_id)) issue.status = 'resolved';
+      // Naming a check closes only that check's problem: the worker's corrective action and passing recheck (D4).
+      for (const issue of result.deviations.filter(
+        (d) => d.lot_id === p.lot_id && (!p.definition_key || d.definition_key === p.definition_key),
+      ))
+        issue.status = 'resolved';
       result.records.push({
         id: e.id,
         lot_id: p.lot_id,
         kind: 'testing_review',
         observed_at: e.observed_at,
         author_id: e.author_id,
-        payload: { reason: p.reason, resolved: true, test_only: true },
+        payload: {
+          reason: p.reason,
+          resolved: true,
+          test_only: true,
+          ...(p.definition_key ? { definition_key: p.definition_key, corrective_action: p.corrective_action } : {}),
+        },
         sync_status: entry.status,
       });
     }

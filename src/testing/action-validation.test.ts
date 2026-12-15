@@ -156,6 +156,45 @@ describe('shared testing workflow consistency', () => {
     expect(validateTestAction([receipt, accepted, batch], move, now)).toBe('stageChecksFirst');
     expect(validateTestAction([receipt, accepted, batch, checks[0]], move, now)).toBeUndefined();
   });
+  // Project lead, Dec 2026 (docs/BATCH_STAGES_SPEC.md D3, D4).
+  const stagesUntil = (stage: string) => {
+    const keys = demoConfig.definition.stages.map((s) => s.key);
+    return keys
+      .slice(1, keys.indexOf(stage) + 1)
+      .map((next_stage) => event('stage', { lot_id: 'batch', next_stage }));
+  };
+  const hygiene = (ok: boolean) =>
+    event('checkpoint', { lot_id: 'batch', definition_key: 'hygiene', values: { all_ok: ok } });
+  it('lets a step finish without a non-critical check, but never past a failed critical one', () => {
+    const atDrying = [receipt, accepted, batch, hygiene(true), ...stagesUntil('drying')];
+    const finishDrying = event('stage', { lot_id: 'batch', next_stage: 'grinding' });
+    expect(validateTestAction(atDrying, finishDrying, now)).toBeUndefined();
+    const toMixing = event('stage', { lot_id: 'batch', next_stage: 'mixing' });
+    expect(validateTestAction([receipt, accepted, batch, hygiene(false)], toMixing, now)).toBe('stageChecksFirst');
+    // Repeating the check alone is not enough: what was done must be recorded too.
+    expect(validateTestAction([receipt, accepted, batch, hygiene(false), hygiene(true)], toMixing, now)).toBe(
+      'stageChecksFirst',
+    );
+  });
+  it('closes a check problem with the corrective action only after a passing recheck', () => {
+    const fixed = event('testing_resolve', {
+      lot_id: 'batch',
+      definition_key: 'hygiene',
+      reason: 'Cleaned the drum again',
+      corrective_action: 'cleaned',
+      test_only: true,
+    });
+    const failed = [receipt, accepted, batch, hygiene(false)];
+    expect(validateTestAction(failed, fixed, now)).toBe('recheckFirst');
+    const rechecked = [...failed, hygiene(true)];
+    expect(validateTestAction(rechecked, fixed, now)).toBeUndefined();
+    const toMixing = event('stage', { lot_id: 'batch', next_stage: 'mixing' });
+    expect(validateTestAction([...rechecked, fixed], toMixing, now)).toBeUndefined();
+    // Closing one check's problem leaves a problem raised by hand open.
+    const raised = event('deviation', { lot_id: 'batch', description: 'Lid cracked', status: 'open' });
+    const material2 = [...rechecked, raised, fixed, material, packed, ...checks];
+    expect(validateTestAction(material2, release, now)).toBe('reviewProblemsFirst');
+  });
   it('lets a batch be stopped with a reason before packing, and closes it to further records', () => {
     const stop = (reason: string) => event('abandon', { lot_id: 'batch', reason });
     const history = [receipt, accepted, batch];

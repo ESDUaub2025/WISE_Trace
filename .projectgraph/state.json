@@ -253,12 +253,12 @@
       "lifecycle": "IMPLEMENTED",
       "run_status": "IDLE",
       "result": "PASS",
-      "evidence_id": "356a244c59e042e7a3a88339768dcefd",
-      "evidence_path": ".projectgraph/evidence/CMP_SIMPLE_APP/20261201T104228+0000-356a244c.json",
-      "verified_at": "2026-12-01T10:42:28+00:00",
-      "self_fingerprint": "sha256:3855bf239781eb991cb1dec8c7b9e217d54bd80559631c5b9836e6dcfb944320",
-      "dep_fingerprint": "sha256:80337f303a77253f8e0f8b25e15f766a5856821602b6c66c43e2563e36c0af2f",
-      "git_commit": "9c587ceb68206b9e35ccd4e74472e1c342eade79",
+      "evidence_id": "bdf52975fd1d4937a94eaa3e9c00a36d",
+      "evidence_path": ".projectgraph/evidence/CMP_SIMPLE_APP/20261215T094023+0000-bdf52975.json",
+      "verified_at": "2026-12-15T09:40:23+00:00",
+      "self_fingerprint": "sha256:c155a517f124450ac9548c616b95a3462792d8c37c59c6d4da9d150b63fbc1f2",
+      "dep_fingerprint": "sha256:94313ca17c2411d5ee805510ca9a55369d3a146cfaaaf1951e56b2b62d88e7e3",
+      "git_commit": "07c047f4482b42de682d688111fa243550ba9431",
       "attestations": [],
       "history": [
         {
@@ -370,6 +370,20 @@
           "result": "PASS",
           "actor": "cli",
           "evidence_id": "356a244c59e042e7a3a88339768dcefd"
+        },
+        {
+          "at": "2026-12-15T08:49:46+00:00",
+          "event": "begin",
+          "actor": "mcp",
+          "reason": "Stage-page redesign of the worker app (docs/BATCH_STAGES_SPEC.md), Phase 1",
+          "previous_status": "STALE"
+        },
+        {
+          "at": "2026-12-15T09:40:23+00:00",
+          "event": "verify",
+          "result": "PASS",
+          "actor": "mcp",
+          "evidence_id": "bdf52975fd1d4937a94eaa3e9c00a36d"
         }
       ]
     },

@@ -1,0 +1,451 @@
+/* Batch stage pages and the one-page receive (docs/BATCH_STAGES_SPEC.md 4). Uses the worker tokens in worker.css. */
+.b-page {
+  width: min(100%, 1180px);
+}
+.b-layout {
+  display: grid;
+  gap: 20px;
+}
+
+/* Stages: a four-step bar on phones, a sidebar on wide screens. */
+.b-side {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.b-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  grid-auto-flow: column;
+  gap: 6px;
+}
+.b-step button {
+  inline-size: 100%;
+  min-block-size: 76px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 4px;
+  border: 1px solid var(--s-line);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--s-ink);
+  position: relative;
+  cursor: pointer;
+}
+.b-step button[aria-current='step'] {
+  border: 2px solid var(--s-green);
+  background: #eef4ec;
+}
+.b-step-mark {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 50%;
+  border: 2px solid #b9c9b6;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #53684f;
+  background: #fff;
+}
+.b-step-done .b-step-mark {
+  background: var(--s-green);
+  border-color: var(--s-green);
+  color: #fff;
+}
+.b-step-current .b-step-mark {
+  border-color: var(--s-green);
+  color: var(--s-green);
+}
+.b-step-later button {
+  color: #66786a;
+}
+.b-step-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-inline-size: 0;
+}
+.b-step-name {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.b-step-text small {
+  font-size: 12px;
+  color: #53684f;
+  font-variant-numeric: tabular-nums;
+}
+.b-step-problem {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-end: 6px;
+  color: #a2401f;
+  display: grid;
+}
+.b-totals {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+}
+.b-totals > div {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid var(--s-line);
+}
+.b-totals dt {
+  font-size: 13px;
+  color: #53684f;
+}
+.b-totals dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The open stage. */
+.b-body {
+  min-inline-size: 0;
+}
+.b-phase-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-block-end: 8px;
+}
+.b-phase-head h2 {
+  margin: 0;
+  font-size: 26px;
+}
+.b-daybar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--s-green);
+  font-variant-numeric: tabular-nums;
+}
+.b-daybar-track {
+  inline-size: 120px;
+  block-size: 8px;
+  border-radius: 99px;
+  background: #dfe8dc;
+  overflow: hidden;
+}
+.b-daybar-track span {
+  display: block;
+  block-size: 100%;
+  background: var(--s-green);
+  border-radius: inherit;
+}
+.b-instructions {
+  margin: 0 0 4px;
+  color: #3d5244;
+  font-size: 16px;
+}
+.b-meta {
+  margin: 0;
+  font-size: 15px;
+  color: #53684f;
+}
+
+/* Cards: one per check, ingredient list or form. */
+.b-card {
+  padding: 20px;
+  border: 1px solid var(--s-line);
+  background: #fff;
+  border-radius: 18px;
+  margin: 14px 0;
+  display: grid;
+  gap: 14px;
+}
+.b-card-problem {
+  border: 2px solid #d99a7a;
+  background: #fffaf6;
+}
+.b-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.b-card-head h3 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.b-card-head .w-text {
+  min-block-size: 44px;
+  padding-block: 8px;
+}
+.b-critical {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 50%;
+  background: #a2401f;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+}
+.b-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 5px 11px;
+  border-radius: 99px;
+  font-size: 14px;
+  font-weight: 600;
+  background: #eef1ec;
+  color: #53684f;
+}
+.b-badge-ok {
+  background: #e3efe0;
+  color: #1f4d33;
+}
+.b-badge-problem {
+  background: #fde7df;
+  color: #8d3727;
+}
+.b-due {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 15px;
+  color: #53684f;
+}
+.b-overdue {
+  color: #8d3727;
+  font-weight: 600;
+}
+.b-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.b-log li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: #f1f5ef;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: #3d5244;
+}
+.b-log li svg {
+  color: var(--s-green);
+}
+.b-log .b-log-bad {
+  background: #fde7df;
+  color: #8d3727;
+}
+.b-log .b-log-bad svg {
+  color: inherit;
+}
+.b-form,
+.b-stack {
+  display: grid;
+  gap: 14px;
+}
+.b-question {
+  display: grid;
+  gap: 8px;
+}
+.b-ticks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+.b-buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+.b-buttons .w-secondary {
+  margin-top: 0;
+}
+.b-fix {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.b-fix legend {
+  font-weight: 600;
+  margin-block-end: 10px;
+  padding: 0;
+}
+.b-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.b-chips button {
+  min-block-size: 48px;
+  padding: 8px 16px;
+  border-radius: 99px;
+  border: 1px solid #cbd8c4;
+  background: #fff;
+  color: var(--s-ink);
+  cursor: pointer;
+}
+.b-chips button[aria-pressed='true'] {
+  border: 2px solid var(--s-green);
+  background: #eef4ec;
+  font-weight: 600;
+}
+.b-inputs,
+.b-preview {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.b-inputs li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 12px 0;
+  border-block-end: 1px solid #edf1eb;
+}
+.b-inputs li:last-child {
+  border-block-end: 0;
+}
+.b-later {
+  padding: 20px;
+  border: 1px dashed #c4d2c1;
+  border-radius: 18px;
+  background: #fafcf8;
+}
+.b-later h3 {
+  margin: 8px 0;
+}
+.b-preview li {
+  padding: 8px 0;
+  color: #53684f;
+}
+.b-preview li::before {
+  content: '○';
+  margin-inline-end: 10px;
+}
+.b-finish {
+  display: grid;
+  gap: 12px;
+  margin-block-start: 22px;
+}
+
+/* Receiving. */
+.b-receive .b-card .w-secondary {
+  margin-top: 0;
+}
+.b-outcome {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 22px;
+  border-radius: 18px;
+  margin: 18px 0;
+  background: #eef1ec;
+}
+.b-outcome h2 {
+  margin: 0 0 6px;
+}
+.b-outcome p,
+.b-outcome ul {
+  margin: 0;
+}
+.b-outcome ul {
+  padding-inline-start: 20px;
+  line-height: 1.6;
+}
+.b-outcome > svg {
+  flex-shrink: 0;
+}
+.b-outcome-ok {
+  background: #e3efe0;
+  color: #1f4d33;
+}
+.b-outcome-warn {
+  background: #fff1d7;
+  color: #6a4b1c;
+}
+
+@media (min-width: 900px) {
+  .b-layout {
+    grid-template-columns: 250px minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+  }
+  .b-side {
+    position: sticky;
+    inset-block-start: 20px;
+  }
+  .b-steps {
+    grid-auto-flow: row;
+    grid-template-columns: none;
+    gap: 8px;
+  }
+  .b-step button {
+    flex-direction: row;
+    min-block-size: 64px;
+    padding: 10px 14px;
+    gap: 12px;
+    text-align: start;
+  }
+  .b-step-text {
+    align-items: flex-start;
+  }
+  .b-step-name {
+    font-size: 17px;
+    text-align: start;
+  }
+  .b-step-text small {
+    font-size: 13px;
+  }
+  .b-step-problem {
+    position: static;
+    margin-inline-start: auto;
+  }
+  .b-totals {
+    grid-template-columns: none;
+  }
+  .b-card {
+    padding: 24px;
+  }
+}
+@media (max-width: 400px) {
+  .b-step-name {
+    font-size: 13px;
+  }
+  .b-step-text small {
+    display: none;
+  }
+  .b-card {
+    padding: 16px;
+  }
+}

@@ -24,7 +24,8 @@ export function Preparation({
   const section = params.get('section');
   const destination = params.get('return');
   // Only return to an internal worker task, never a URL supplied by an external query string.
-  const returnTo = destination?.startsWith('/task/') ? destination : undefined;
+  const returnTo =
+    destination && /^\/(task\/|batch\/|receive(\?|$))/.test(destination) ? destination : undefined;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);

@@ -403,6 +403,8 @@ export function NumberInput({
             type="text"
             dir="ltr"
             autoComplete="off"
+            // Named outright: a help button inside the label would otherwise leave the box without a name.
+            aria-label={unit ? `${label} ${t('unit_' + unit, { defaultValue: unit })}` : label}
             autoFocus={autoFocus}
             value={text}
             onChange={(e) => {
@@ -607,7 +609,8 @@ export function Done({
 /** Keeps a small set of answers with a typed setter. */
 export function useAnswers(initial: Answers, draftScope?: string) {
   const { identity } = useSimple();
-  const key = identity ? workerDraftKey(identity.id, draftScope) : undefined;
+  // Fixed when the form opens: leaving changes the address before the form closes, and must not re-save it elsewhere.
+  const [key] = useState(() => (identity ? workerDraftKey(identity.id, draftScope) : undefined));
   const [answers, setAnswers] = useState<Answers>(() => {
     try {
       const saved = key ? sessionStorage.getItem(key) : null;

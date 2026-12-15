@@ -848,3 +848,24 @@
     display: none;
   }
 }
+/* Four-stage progress of a batch on Today (docs/BATCH_STAGES_SPEC.md 4.8). */
+.w-ministeps {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+.w-ministeps i {
+  flex: 0 1 34px;
+  height: 6px;
+  border-radius: 99px;
+  background: #dfe8dc;
+}
+.w-ministeps .w-ministep-done {
+  background: #254d3b;
+}
+.w-ministeps .w-ministep-current {
+  background: #7fa27a;
+}
+.w-ministeps .w-ministep-problem {
+  background: #c1572f;
+}

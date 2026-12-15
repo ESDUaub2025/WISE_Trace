@@ -44,10 +44,25 @@ export const demoConfig: Config = {
     lab_before_release: false,
     whey_max_age_hours: 48,
     shelf_life_days: 180,
+    // Four pages for the worker (project lead, Dec 2026): Mix, Ferment, Dry, Pack.
+    phases: [
+      { key: 'mix', label: { en: 'Mix', ar: 'الخلط' } },
+      { key: 'ferment', label: { en: 'Ferment', ar: 'التخمير' } },
+      { key: 'dry', label: { en: 'Dry', ar: 'التجفيف' } },
+      { key: 'pack', label: { en: 'Pack', ar: 'التعبئة' } },
+    ],
+    // Sample ratios only, awaiting the project's recipe: about 1 kg bulgur to 3 kg of the dairy base, salt about 2 %.
+    recipe: {
+      ingredients: [
+        { name: { en: 'Bulgur', ar: 'برغل' }, per_kg_whey: 0.33 },
+        { name: { en: 'Salt', ar: 'ملح' }, per_kg_whey: 0.02 },
+      ],
+    },
     stages: [
       // Sample wording only: the cooperative's approved procedure replaces these instructions.
       {
         key: 'preparation',
+        phase: 'mix',
         label: { en: 'Preparation', ar: 'التحضير' },
         expected_hours: 4,
         instructions: {
@@ -57,6 +72,7 @@ export const demoConfig: Config = {
       },
       {
         key: 'mixing',
+        phase: 'mix',
         label: { en: 'Mixing', ar: 'الخلط' },
         expected_hours: 4,
         instructions: {
@@ -66,6 +82,7 @@ export const demoConfig: Config = {
       },
       {
         key: 'fermentation',
+        phase: 'ferment',
         label: { en: 'Fermentation', ar: 'التخمير' },
         // Lebanese practice: about 6-9 days with daily kneading (see docs/WORKER_REVAMP.md, sources).
         expected_hours: 168,
@@ -76,6 +93,7 @@ export const demoConfig: Config = {
       },
       {
         key: 'drying',
+        phase: 'dry',
         label: { en: 'Drying', ar: 'التجفيف' },
         expected_hours: 120,
         instructions: {
@@ -85,6 +103,7 @@ export const demoConfig: Config = {
       },
       {
         key: 'grinding',
+        phase: 'pack',
         label: { en: 'Grinding & sieving', ar: 'الطحن والنخل' },
         expected_hours: 8,
         instructions: {
@@ -94,6 +113,7 @@ export const demoConfig: Config = {
       },
       {
         key: 'packing',
+        phase: 'pack',
         label: { en: 'Ready to pack', ar: 'جاهز للتعبئة' },
         instructions: {
           en: 'The kishk is ready. Pack it into clean, dry pouches and record the packing.',
