@@ -231,6 +231,12 @@ export function validateTestAction(history: Envelope[], action: Envelope, now = 
     if (!item || item.type !== 'packaging') return 'fileInvalidRecord';
     const out = -Number(p.quantity);
     if (!Number.isInteger(out) || out <= 0 || out > item.quantity) return 'saleExceedsStock';
+    // Jars that reach people (sold, given, used) must be released and in date; damaged or lost ones can go any time.
+    if (['sold', 'given', 'used'].includes(String(p.type))) {
+      if (item.state !== 'released') return 'notReleased';
+      if (item.facts.best_before && Date.parse(String(item.facts.best_before) + 'T23:59:59+02:00') < now)
+        return 'expiredStock';
+    }
   }
   if (action.action === 'testing_review') {
     const item = stock.get(String(p.lot_id));
@@ -250,7 +256,12 @@ export function validateTestAction(history: Envelope[], action: Envelope, now = 
     }
     if (p.outcome === 'released') {
       if (hasProblem(String(p.lot_id)) || hasProblem(item.batch ?? '')) return 'reviewProblemsFirst';
-      if (demoConfig.definition.checkpoints.some((c) => c.required && !checks.get(item.batch ?? '')?.has(c.key)))
+      // Only critical checks must be on record; a missing minor check does not hold back the jars (lead, D3).
+      if (
+        demoConfig.definition.checkpoints.some(
+          (c) => c.required && c.severity === 'critical' && !checks.get(item.batch ?? '')?.has(c.key),
+        )
+      )
         return 'reviewChecksFirst';
     }
   }

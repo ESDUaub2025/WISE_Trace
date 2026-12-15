@@ -24,7 +24,7 @@ import { SimpleContext, useNames } from '../simple/context';
 import { mergeSettings, defaultSettings } from '../simple/settings';
 import { Receive } from '../simple/receive';
 import { AddInput, Check as RecordCheck, MoveStage, StartBatch } from '../simple/production';
-import { Pack, Sell } from '../simple/sales';
+import { Pack } from '../simple/sales';
 import { resolveJob, type Job } from '../simple/jobs';
 import type { PipelineProps } from '../simple/flow';
 import type { Snapshot } from '../lib/data';
@@ -37,6 +37,7 @@ import { db, discardConflict } from '../offline/db';
 import { clearWorkerDraft } from './drafts';
 import { Problem, StopBatch, TestReview, WorkDetail } from './WorkDetail';
 import { ReceivePage, WheyOutcome } from './ReceivePage';
+import { StockPage } from './StockPage';
 import { BatchPage } from './batch/BatchPage';
 import { phaseSummaries } from './batch/phases';
 import { useWorkerText } from './copy';
@@ -64,7 +65,6 @@ const pipelines = {
   check: RecordCheck,
   stage: MoveStage,
   pack: Pack,
-  sell: Sell,
   add: AddInput,
   close: CloseLot,
 };
@@ -121,17 +121,21 @@ export default function WorkerWorkspace() {
               ? '/batch/new'
               : ['check', 'stage', 'pack'].includes(pipeline) && id
                 ? `/batch/${id}`
-                : undefined
+                : // Sales are left out for now (lead, D5): jars leave stock on the Stock page.
+                  pipeline === 'sell'
+                  ? `/stock${id ? `?lot=${id}` : ''}`
+                  : undefined
         : undefined;
     if (moved) {
       void navigate(moved, { replace: true });
       return;
     }
-    const supported = ['today', 'work', 'help', 'prepare', 'task', 'review', 'problem', 'stop', 'receive', 'batch', 'whey'];
+    const supported = [
+      ...['today', 'work', 'help', 'prepare', 'task', 'review', 'problem', 'stop'],
+      ...['receive', 'batch', 'whey', 'stock'],
+    ];
     if (!supported.includes(screen))
-      void navigate(screen === 'batches' || screen === 'whey' || screen === 'inventory' ? '/work' : '/today', {
-        replace: true,
-      });
+      void navigate(screen === 'inventory' ? '/stock' : screen === 'batches' ? '/work' : '/today', { replace: true });
   }, [screen, location.pathname, navigate]);
 
   const go = (path: string) => {
@@ -217,6 +221,15 @@ export default function WorkerWorkspace() {
       ) : (
         <Missing refresh={refresh} />
       );
+  else if (screen === 'stock')
+    content = (
+      <StockPage
+        data={data}
+        identity={identity}
+        refresh={refreshSaved}
+        focus={new URLSearchParams(location.search).get('lot')}
+      />
+    );
   else if (screen === 'prepare')
     content = <Preparation key={location.search} data={data} identity={identity} refresh={refresh} />;
   else if (screen === 'task') {
@@ -326,6 +339,7 @@ export default function WorkerWorkspace() {
         <nav className="w-nav" aria-label={arabic ? 'التنقل الرئيسي' : 'Main navigation'}>
           {[
             { path: '/today', label: w('today'), Icon: Home },
+            { path: '/stock', label: w('stockTab'), Icon: Package },
             { path: '/work', label: w('work'), Icon: ClipboardList },
             { path: '/help', label: w('help'), Icon: CircleHelp },
           ].map(({ path, label, Icon }) => (

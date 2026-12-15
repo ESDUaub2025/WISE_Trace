@@ -160,5 +160,23 @@
       "linked_worktree": false,
       "git_common_dir": "D:\\Programing\\WISE_Trace\\.git"
     }
+  },
+  {
+    "node": "CMP_SIMPLE_APP",
+    "note": "Phase 1 committed (b0456fe). Phase 2 built, not committed: Stock tab/page (src/worker/StockPage.tsx) with Jars out as movement records (sold/given/used/damaged; to people only when released and in date), automatic release of packed jars when the batch has no open problems and a normal yield, release rule needs only critical checks, sale job removed (old /task/sell redirects to /stock), movements listed in snapshot and history, packing allowed in several sessions after release. 18 e2e tests pass.",
+    "next_action": "Commit Phase 2 when the user approves; then Phase 3: same rules in the self-hosted server build (SimpleWorkspace/FullWorkspace, SQL stage rule, automatic acceptance and release, worker-closed problems) and the recipe from the lead (D7).",
+    "actor": "mcp",
+    "kind": "agent-or-user-assertion",
+    "at": "2026-12-15T10:08:14.443265+00:00",
+    "git": {
+      "available": true,
+      "commit": "b0456fec0ef37c3baff7df0685cbb3c2653c2cc4",
+      "short_commit": "b0456fec0ef3",
+      "branch": "master",
+      "dirty": true,
+      "worktree": "D:\\Programing\\WISE_Trace",
+      "linked_worktree": false,
+      "git_common_dir": "D:\\Programing\\WISE_Trace\\.git"
+    }
   }
 ]

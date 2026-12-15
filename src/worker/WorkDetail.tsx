@@ -185,6 +185,18 @@ function History({ data, lot }: { data: Snapshot; lot: Lot }) {
           : '',
       ].filter(Boolean),
     });
+  for (const move of (data.movements ?? []).filter((m) => m.lot_id === lot.id && Number(m.quantity) < 0)) {
+    const why = ['sold', 'given', 'used', 'damaged'].includes(String(move.type))
+      ? w(`out_${move.type}` as WorkerWord)
+      : String(move.reason ?? move.type ?? '');
+    items.push({
+      id: String(move.id),
+      at: move.observed_at,
+      by: move.author_id,
+      title: w('jarsOut'),
+      lines: [w('wentOut').replace('{{count}}', String(-Number(move.quantity))).replace('{{why}}', why)],
+    });
+  }
   // A failed check already appears as that check; only problems people wrote themselves are listed separately.
   for (const issue of data.deviations.filter((d) => d.lot_id === lot.id && d.source !== 'checkpoint'))
     items.push({
@@ -241,6 +253,8 @@ export function WorkDetail({
   else if (job) actions.push({ label: w(jobWord(job)), path: taskPath(job), quiet: waitingOnTime(data, lot, job) });
   if (lot.type === 'packaging' && ['awaiting_review', 'hold'].includes(lot.state))
     actions.push({ label: w('reviewPack'), path: `/review/${lot.id}` });
+  if (lot.type === 'packaging' && (lot.available ?? 0) > 0 && !['rejected', 'closed'].includes(lot.state))
+    actions.push({ label: w('jarsOut'), path: `/stock?lot=${lot.id}`, quiet: lot.state !== 'released' });
   if (
     lot.type === 'whey' &&
     lot.state === 'accepted' &&

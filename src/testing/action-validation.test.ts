@@ -50,6 +50,24 @@ const checks = demoConfig.definition.checkpoints
   .map((c) => event('checkpoint', { lot_id: 'batch', definition_key: c.key, values: { all_ok: true } }));
 
 describe('shared testing workflow consistency', () => {
+  it('releases packed jars without the minor checks, but never past an open problem (lead, D3)', () => {
+    const history = [receipt, accepted, batch, material, packed];
+    const hygiene = checks.filter((c) => c.payload.definition_key === 'hygiene');
+    expect(validateTestAction([...history, ...hygiene], release, now)).toBeUndefined();
+    const problem = event('deviation', { lot_id: 'batch', description: 'Drying too hot', status: 'open' });
+    expect(validateTestAction([...history, ...hygiene, problem], release, now)).toBe('reviewProblemsFirst');
+  });
+  it('lets jars out of stock: to people only once released and in date, damaged ones at any time', () => {
+    const history = [receipt, accepted, batch, material, packed, ...checks];
+    const out = (type: string, quantity: number) => event('movement', { lot_id: 'packed', type, quantity: -quantity, unit: 'unit' });
+    expect(validateTestAction(history, out('sold', 2), now)).toBe('notReleased');
+    expect(validateTestAction(history, out('damaged', 1), now)).toBeUndefined();
+    expect(validateTestAction([...history, release], out('sold', 2), now)).toBeUndefined();
+    expect(validateTestAction([...history, release], out('given', 11), now)).toBe('saleExceedsStock');
+    expect(validateTestAction([...history, release], out('used', 1), Date.parse('2027-02-01T10:00:00Z'))).toBe(
+      'expiredStock',
+    );
+  });
   it('accepts an explicit in-range decision and an atomic batch with the selected amount', () => {
     expect(validateTestAction([receipt], accepted, now)).toBeUndefined();
     expect(validateTestAction([receipt, accepted], batch, now)).toBeUndefined();

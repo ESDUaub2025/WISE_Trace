@@ -97,6 +97,8 @@ A passing recheck closes the problem. A failing recheck keeps it open. The histo
 ### 4.9 Stock (Phase 2)
 
 Jars per batch with best-before, "Jars out" (count + reason: sold, given, used, damaged). No prices, no customers.
+Jars still waiting for review, or past their best-before, can only be written off as damaged or lost.
+Packing can take several sessions; the oldest jars are listed first.
 
 ## 5. How it is stored
 
@@ -116,7 +118,7 @@ No new record types. The pages write the existing actions (`receipt`, `testing_r
 | Phase | Content |
 |---|---|
 | 1 | Batch page with sidebar; Mix, Ferment, Dry, Pack pages; corrective-action loop; D2 automatic acceptance; D3 rule; Today points to batch pages; one-page receiving |
-| 2 | Stock page with "Jars out"; remove sales from the worker app; packed jars enter stock without a separate review when the batch has no open problems |
+| 2 | Stock page with "Jars out"; remove sales from the worker app; packed jars enter stock without a separate review when the batch has no open problems (also needs a normal yield; otherwise the jars wait for review) |
 | 3 | Same rules in the self-hosted server build (SQL stage rule, automatic acceptance, worker-closed problems), recipe from the lead, usability test with producers |
 
 ## 7. Open items

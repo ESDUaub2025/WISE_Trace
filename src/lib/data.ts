@@ -55,6 +55,8 @@ export interface Snapshot {
   completions: Row[];
   packaging: Row[];
   sales: Row[];
+  /** Jars out of stock and other stock movements recorded in the file-backed testing build. */
+  movements?: Row[];
   recalls: Row[];
   notifications: Row[];
   audits: Row[];
@@ -614,6 +616,10 @@ export async function overlay(data: Snapshot, identity: Identity, sharedEntries?
     if (e.action === 'movement' && entry.status !== 'conflict') {
       const lot = result.lots.find((l) => l.id === p.lot_id);
       if (lot) lot.available = (lot.available ?? 0) + Number(p.quantity);
+      result.movements = [
+        ...(result.movements ?? []),
+        { id: e.id, ...p, observed_at: e.observed_at, author_id: e.author_id, sync_status: entry.status },
+      ];
     }
     if (e.action === 'material_disposition' && entry.status !== 'conflict') {
       const lot = result.lots.find((l) => l.id === p.lot_id);

@@ -28,6 +28,7 @@ import {
   batchPhases,
   batchTotals,
   finishCheck,
+  openProblems,
   phaseCheckpoints,
   phaseOf,
   phaseSummaries,
@@ -505,7 +506,8 @@ function PackPanel({ data, identity, refresh, lot, phase }: BatchProps & { lot: 
   const stage = config.definition.stages.find((s) => s.key === lot.stage);
   const sessions = data.packaging.filter((p) => p.batch_id === lot.id);
   const packs = data.lots.filter((l) => l.type === 'packaging' && sessions.some((p) => p.lot_id === l.id));
-  const canPack = lot.stage === last && ['draft', 'in_production', 'awaiting_review'].includes(lot.state);
+  // Packing can take several sessions: a batch whose first jars are already in stock (released) can still pack more.
+  const canPack = lot.stage === last && ['draft', 'in_production', 'awaiting_review', 'released'].includes(lot.state);
   return (
     <>
       {stage?.instructions && lot.stage !== last && (
@@ -535,7 +537,7 @@ function PackPanel({ data, identity, refresh, lot, phase }: BatchProps & { lot: 
                     {w('reviewPack')}
                   </button>
                 ) : (
-                  <b>{w(pack.state === 'released' ? 'released' : pack.state === 'rejected' ? 'rejected' : 'record')}</b>
+                  <b>{w(pack.state === 'released' ? 'inStock' : pack.state === 'rejected' ? 'rejected' : 'record')}</b>
                 )}
               </li>
             ))}
@@ -590,9 +592,23 @@ function PackForm({ data, identity, refresh, lot }: BatchProps & { lot: Lot }) {
         now: new Date(),
         reason: output?.outside ? reason : '',
       });
-      await refresh(
-        await saveAction(identity, config, 'packaging', { ...payload, answer_sources: answerSources(resolved, answers) }),
-      );
+      const id = await saveAction(identity, config, 'packaging', {
+        ...payload,
+        answer_sources: answerSources(resolved, answers),
+      });
+      const after = await refresh(id);
+      // Jars from a batch with no open problems and a normal yield go straight into stock (spec, Phase 2).
+      // Otherwise they wait for someone to review them.
+      if (!output?.outside && openProblems(after, lot.id).length === 0)
+        await refresh(
+          await saveAction(identity, config, 'testing_review', {
+            lot_id: id,
+            outcome: 'released',
+            reason: w('autoReleaseReason'),
+            automatic: true,
+            test_only: true,
+          }),
+        );
     });
     if (ok) {
       setAll({ ...answers, package_count: undefined });
