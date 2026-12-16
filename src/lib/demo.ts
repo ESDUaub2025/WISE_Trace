@@ -27,7 +27,7 @@ export const demoConfig: Config = {
     session_offline_days: 7,
     reception_measurements: [
       { key: 'ph', min: 4, max: 6, min_plausible: 0, max_plausible: 14, required: true },
-      { key: 'reception_temperature', min: 0, max: 10, min_plausible: -10, max_plausible: 60, required: true },
+      { key: 'reception_temperature', min: 0, max: 5, min_plausible: -10, max_plausible: 60, required: true },
     ],
     packaging_options: ['kraft', 'transparent', 'vacuum', 'container'],
     shelf_life_by_package: { kraft: 180, transparent: 180, vacuum: 180, container: 180 },

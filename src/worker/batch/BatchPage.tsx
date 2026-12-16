@@ -356,8 +356,13 @@ function NewBatch({ data, identity, refresh }: BatchProps) {
   );
   const hygiene = config.definition.checkpoints.find((c) => c.stage === config.definition.stages[0]?.key);
   const items = hygiene?.checklist_items ?? [];
-  const [answers, set] = useAnswers({}, 'batch-new');
-  const [ticks, setTicks] = useState<Record<string, boolean>>({});
+  const [answers, set, setAll] = useAnswers({}, 'batch-new');
+  // The ticks are kept with the rest of this unfinished batch, so leaving the page, a reload or a locked phone does
+  // not clear them. They go once the batch is saved, so each batch starts its hygiene check afresh.
+  const ticks: Record<string, boolean> = Object.fromEntries(
+    items.map((i) => [i.key, answers[`hygiene:${i.key}`] === 1]),
+  );
+  const tick = (key: string, on: boolean) => set(`hygiene:${key}`, on ? 1 : undefined);
   const { busy, error, run } = useRun();
   const wheyKg = whey.reduce((sum, l) => sum + (Number(answers[`whey:${l.id}`]) || 0), 0);
   const overWhey = whey.some((l) => (Number(answers[`whey:${l.id}`]) || 0) > (l.available ?? 0));
@@ -429,7 +434,7 @@ function NewBatch({ data, identity, refresh }: BatchProps) {
                 <input
                   type="checkbox"
                   checked={ticks[item.key] ?? false}
-                  onChange={(e) => setTicks((c) => ({ ...c, [item.key]: e.target.checked }))}
+                  onChange={(e) => tick(item.key, e.target.checked)}
                 />
                 <span>{arabic ? item.label.ar : item.label.en}</span>
               </label>
@@ -438,7 +443,9 @@ function NewBatch({ data, identity, refresh }: BatchProps) {
           {ticked < items.length && (
             <button
               className="w-secondary"
-              onClick={() => setTicks(Object.fromEntries(items.map((i) => [i.key, true])))}
+              onClick={() =>
+                setAll((current) => ({ ...current, ...Object.fromEntries(items.map((i) => [`hygiene:${i.key}`, 1])) }))
+              }
             >
               <Check size={20} />
               {w('allOkShort')}

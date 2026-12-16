@@ -301,7 +301,7 @@ export function WheyOutcome({ data, identity, refresh, lot, returnTo }: BatchPro
     const label = (issue.measurement ?? issue.key) === 'ph' ? 'pH' : w('temperature');
     if (issue.key === 'not_measured') return t('issue_not_measured', { name: label });
     if (issue.value === undefined) return t('issue_' + issue.key);
-    // "pH 7.5 (safe range 4–6)", "Temperature 14 °C (safe range 0–10 °C)": the unit only where it is not the name.
+    // "pH 7.5 (safe range 4–6)", "Temperature 14 °C (safe range 0–5 °C)": the unit only where it is not the name.
     const unit = rule && measurementUnit(rule) !== label ? measurementUnit(rule) : '';
     return `${label} ${issue.value}${unit ? ' ' + unit : ''} (${t('safeRange', { min: issue.min ?? '', max: issue.max ?? '', unit }).trim()})`;
   };

@@ -31,7 +31,7 @@ const answers = {
   odour: 'normal',
   supplier_lot: '',
   ph: 5.1,
-  reception_temperature: 6,
+  reception_temperature: 4,
 };
 
 describe('receiving whey', () => {
@@ -53,7 +53,7 @@ describe('receiving whey', () => {
     });
     expect(payload.facts).toMatchObject({
       ph: 5.1,
-      reception_temperature: 6,
+      reception_temperature: 4,
       declarations_confirmed: true,
       declared_by_supplier: true,
       declarations: { pasteurized: true, starter_culture: 'Cultured labneh' },
@@ -62,7 +62,7 @@ describe('receiving whey', () => {
     });
     expect(payload.facts.measurements).toEqual([
       expect.objectContaining({ key: 'ph', value: 5.1, unit: 'pH', user_id: rima.id, observed_at: now.toISOString() }),
-      expect.objectContaining({ key: 'reception_temperature', value: 6, unit: '°C' }),
+      expect.objectContaining({ key: 'reception_temperature', value: 4, unit: '°C' }),
     ]);
   });
   it('refuses a receipt without the procedure measurements or with impossible values', () => {
@@ -119,12 +119,12 @@ describe('receiving whey', () => {
   it('suggests accepting within limits and holding otherwise', () => {
     expect(
       suggestDecision(
-        lot({ id: 'w', type: 'whey', facts: { ph: 5, reception_temperature: 6, appearance: 'normal' } }),
+        lot({ id: 'w', type: 'whey', facts: { ph: 5, reception_temperature: 4, appearance: 'normal' } }),
         rules,
       ).outcome,
     ).toBe('accepted');
     const held = suggestDecision(
-      lot({ id: 'w', type: 'whey', facts: { ph: 6.5, reception_temperature: 6, odour: 'abnormal' } }),
+      lot({ id: 'w', type: 'whey', facts: { ph: 6.5, reception_temperature: 4, odour: 'abnormal' } }),
       rules,
     );
     expect(held.outcome).toBe('hold');

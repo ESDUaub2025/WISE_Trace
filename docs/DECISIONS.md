@@ -19,7 +19,7 @@ Every food-safety value in this table is **PLACEHOLDER — pending Food-Safety L
 | --- | --- |
 | Maximum whey age from generation | 48 hours |
 | Reception pH range | 4–6 |
-| Reception temperature range | 0–10 °C |
+| Reception temperature range | 0–5 °C (lowered from 0–10 °C, Dec 2026) |
 | Drying inspection acceptable temperature | 10–50 °C |
 | Drying reading plausibility bounds | −20–150 °C |
 | Recurring drying check | Every 12 hours |

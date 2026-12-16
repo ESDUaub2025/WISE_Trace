@@ -86,7 +86,7 @@ async function receive(
     navigate = true,
     amount = '120',
     ph = '5.2' as string | null,
-    temperature = '6',
+    temperature = '4',
     age = /Within the last 6 hours/,
   } = {},
 ) {
@@ -789,11 +789,21 @@ test('usual materials are one tap to record, show on Stock, go into a batch, and
   });
   // A new batch lists the usual ingredients; salt is not in stock, so it is recorded from there and comes back.
   await page.goto('/wise-trace-test/#/batch/new');
+  // Hygiene ticks stay through a reload and a trip away from the page, until the batch is started.
+  const boxes = page.locator('.b-ticks input[type=checkbox]');
+  await boxes.nth(0).check();
+  await boxes.nth(1).check();
+  await page.reload();
+  await expect(boxes.nth(0)).toBeChecked();
+  await expect(boxes.nth(1)).toBeChecked();
+  await expect(boxes.nth(2)).not.toBeChecked();
   await page.getByRole('button', { name: 'Record Salt' }).click();
   await expect(page.getByRole('button', { name: /^Salt/ })).toHaveAttribute('aria-pressed', 'true');
   await page.getByLabel('How much arrived?').fill('3');
   await page.getByRole('button', { name: 'Save and return to the job' }).click();
   await expect(page).toHaveURL(/#\/batch\/new/);
+  await expect(boxes.nth(0)).toBeChecked();
+  await expect(boxes.nth(1)).toBeChecked();
   await page.getByRole('button', { name: 'All OK', exact: true }).click();
   await page.getByRole('textbox', { name: /^Whey/ }).first().fill('40');
   await page.getByRole('textbox', { name: /^Bulgur/ }).fill('10');
@@ -801,6 +811,9 @@ test('usual materials are one tap to record, show on Stock, go into a batch, and
   await page.getByRole('button', { name: 'Start batch' }).click();
   await expect(page).toHaveURL(/#\/batch\/(?!new)[\w-]+$/);
   expect(actions(backend, 'batch')[0].payload.allocations).toHaveLength(3);
+  // The next batch starts its hygiene check afresh.
+  await page.goto('/wise-trace-test/#/batch/new');
+  await expect(page.locator('.b-ticks input[type=checkbox]:checked')).toHaveCount(0);
   // Stock shows what is left of each, and counting again lowers it from the oldest delivery.
   await page.goto('/wise-trace-test/#/stock');
   await expect(

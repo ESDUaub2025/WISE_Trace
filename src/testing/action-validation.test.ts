@@ -22,7 +22,7 @@ const receipt = event(
     quantity: 120,
     unit: 'kg',
     generation_at: '2026-11-15T08:00:00Z',
-    facts: { ph: 5.2, reception_temperature: 6 },
+    facts: { ph: 5.2, reception_temperature: 4 },
   },
   'whey',
 );
@@ -103,7 +103,7 @@ describe('shared testing workflow consistency', () => {
     ).toBe('allocationUnitMismatch');
   });
   it('accepts whey outside the limits or with a missing reading only with a written justification', () => {
-    const outside = [{ ...receipt, payload: { ...receipt.payload, facts: { ph: 7, reception_temperature: 6 } } }];
+    const outside = [{ ...receipt, payload: { ...receipt.payload, facts: { ph: 7, reception_temperature: 4 } } }];
     const short = { ...accepted, payload: { ...accepted.payload, reason: 'fine' } };
     expect(validateTestAction(outside, short, now)).toBe('overrideReasonRequired');
     expect(validateTestAction(outside, accepted, now)).toBeUndefined();

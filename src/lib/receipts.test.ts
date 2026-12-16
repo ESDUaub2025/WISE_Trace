@@ -1,7 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { receiptMeasurements } from './receipts';
-import { demoIdentity } from './demo';
+import { receiptMeasurements, receptionIssues } from './receipts';
+import { demoConfig, demoIdentity } from './demo';
 describe('reception measurements', () => {
+  it('accepts whey received at up to 5 °C, and flags anything warmer (Dec 2026)', () => {
+    const rules = demoConfig.definition.reception_measurements ?? [];
+    expect(receptionIssues({ ph: 5, reception_temperature: 5 }, rules)).toEqual([]);
+    expect(receptionIssues({ ph: 5, reception_temperature: 5.5 }, rules)).toEqual([
+      { key: 'reception_temperature', value: 5.5, min: 0, max: 5 },
+    ]);
+  });
   it('preserves blank optional readings without turning them into zero', () => {
     const form = new FormData();
     form.set('ph', '');
