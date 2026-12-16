@@ -191,13 +191,23 @@ export function checkpointPayload(
   checkpoint: Checkpoint,
   {
     value,
+    choice,
     allOk,
     checklist,
     note = '',
     equipmentId = '',
-  }: { value?: number; allOk: boolean; checklist?: Record<string, boolean>; note?: string; equipmentId?: string },
+  }: {
+    value?: number;
+    choice?: string;
+    allOk: boolean;
+    checklist?: Record<string, boolean>;
+    note?: string;
+    equipmentId?: string;
+  },
 ) {
-  if (checkpoint.response_type !== 'boolean' && !checkpoint.checklist_items?.length && value === undefined)
+  if (checkpoint.response_type === 'choice') {
+    if (!checkpoint.options?.some((o) => o.key === choice)) throw new Error('chooseOne');
+  } else if (checkpoint.response_type !== 'boolean' && !checkpoint.checklist_items?.length && value === undefined)
     throw new Error('positive_quantity');
   if (
     value !== undefined &&
@@ -218,6 +228,7 @@ export function checkpointPayload(
       equipment_id: equipmentId,
       note,
       confirmed_value: value,
+      ...(choice ? { choice } : {}),
     },
   };
 }
@@ -315,6 +326,7 @@ export function packagingPayload({
     package_count: count,
     best_before: bestBefore(config, type, now),
     storage_location: str(answers.storage_location),
+    storage_conditions: str(answers.storage_conditions) || undefined,
     reason: reason.trim(),
     label: config.definition.label_template ?? {},
     ...(labels ? { label_lots: labels.map((l) => ({ lot_id: l.lot.id, quantity: l.quantity })) } : {}),

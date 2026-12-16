@@ -769,3 +769,88 @@
 .b-code {
   white-space: nowrap;
 }
+
+.b-chips button[aria-checked='true'] {
+  border: 2px solid var(--s-green);
+  background: #eef4ec;
+  font-weight: 600;
+}
+.b-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Production only uses stock (Dec 2026): what is missing says where to add it. */
+.b-tip {
+  display: grid;
+  gap: 12px;
+}
+.b-tip p {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  color: #4b3a12;
+}
+.b-tip p svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--w-warn, #8a5200);
+}
+.b-tip .w-secondary,
+.b-missing .w-secondary {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.b-missing-tip {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+  color: var(--w-warn, #8a5200);
+}
+.b-ratio,
+.b-cost {
+  margin: 12px 0 0;
+  font-size: 15px;
+  color: #59654f;
+}
+.b-ratio bdi,
+.b-cost bdi {
+  font-weight: 700;
+  color: #20362b;
+}
+
+/* A daily job (kneading, the drying temperature): done today, or still to do. */
+.b-card-due {
+  border-color: var(--w-warn-line, #ecd3a3);
+  box-shadow: inset 4px 0 0 var(--w-warn, #8a5200);
+}
+[dir='rtl'] .b-card-due {
+  box-shadow: inset -4px 0 0 var(--w-warn, #8a5200);
+}
+.b-today {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--w-warn-soft, #fbecd2);
+  color: var(--w-warn, #8a5200);
+  font-size: 14px;
+  font-weight: 600;
+}
+.b-today-done {
+  background: var(--w-ok-soft, #e3efe0);
+  color: var(--w-ok, #1f4d33);
+}
+.b-choice button {
+  min-block-size: 52px;
+}

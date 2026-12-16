@@ -96,7 +96,8 @@ export function localProductionTasks(data: Snapshot, now = Date.now()): Task[] {
     const current = stageTimeline(lot, data.stageEvents, config, now).at(-1);
     const start = current ? Date.parse(String(current.observed_at)) : Date.parse(lot.observed_at);
     for (const check of config.definition.checkpoints.filter(
-      (c) => c.stage === lot.stage && (c.required || c.interval_hours),
+      // A log (readings taken whenever) has no schedule, so it never becomes a job.
+      (c) => c.stage === lot.stage && !c.log && (c.required || c.interval_hours),
     )) {
       const records = data.records.filter(
         (r) =>

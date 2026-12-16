@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { Lot } from './domain';
 import {
+  batchCost,
+  deliveryAccepted,
+  expiresSoon,
+  isExpired,
   itemKeyOf,
   kindOf,
+  receiptState,
+  stockValue,
+  unitPrice,
   labelLots,
   labelsForJars,
   materialCatalogue,
@@ -139,5 +146,89 @@ describe('materials', () => {
         label_lots: [{ lot_id: 'a', quantity: 3 }, { lot_id: 'b', quantity: -1 }, { quantity: 2 }, 'x', null],
       }),
     ).toEqual([{ lot_id: 'a', quantity: 3 }]);
+  });
+  it('records a delivery with its supplier, lot, expiry, price and inspection, and accepts it only when all is well', () => {
+    const all = { packaging: true, clean: true, normal: true, date: true };
+    const receipt = materialReceipt(item('bulgur'), 25, {
+      supplierId: 's1',
+      supplierLot: ' B-77 ',
+      expiryDate: '2027-05-01',
+      price: 30,
+      currency: 'USD',
+      checklist: all,
+    });
+    expect(receipt).toMatchObject({
+      type: 'ingredient',
+      supplier_id: 's1',
+      facts: {
+        supplier_lot: 'B-77',
+        expiry_date: '2027-05-01',
+        price_total: 30,
+        currency: 'USD',
+        decision: 'accepted',
+      },
+    });
+    expect(receiptState(receipt)).toBe('accepted');
+    const refused = materialReceipt(item('bulgur'), 25, {
+      supplierId: 's1',
+      checklist: { ...all, clean: false },
+      reason: 'Insects in one bag',
+    });
+    expect(refused.facts).toMatchObject({ decision: 'rejected', decision_reason: 'Insects in one bag' });
+    expect(receiptState(refused)).toBe('rejected');
+    // Already past its date when it arrived: rejected, whatever was ticked.
+    const late = materialReceipt(item('jars'), 100, {
+      supplierId: 's1',
+      checklist: { clean: true, undamaged: true, food: true },
+      expired: true,
+    });
+    expect(late.facts).toMatchObject({ decision: 'rejected' });
+    expect(deliveryAccepted('supply', { undamaged: true })).toBe(false);
+    expect(receiptState({ type: 'whey', facts: { decision: 'rejected' } })).toBe('received');
+  });
+  it('never uses expired or rejected stock, and uses what expires soonest first', () => {
+    const now = Date.parse('2026-12-16T10:00:00Z');
+    const bulgur = (expiry: string | undefined, extra: Partial<Lot> = {}) =>
+      lot({ facts: { item: 'bulgur', ...(expiry ? { expiry_date: expiry } : {}) }, ...extra });
+    const late = bulgur('2027-09-01'),
+      soon = bulgur('2027-01-05'),
+      none = bulgur(undefined),
+      gone = bulgur('2026-12-15'),
+      refused = bulgur('2027-09-01', { state: 'rejected' });
+    const stock = materialStock([late, soon, none, gone, refused], undefined, now).find(
+      (s) => s.item.key === 'bulgur',
+    )!;
+    expect(stock.lots.map((l) => l.id)).toEqual([soon.id, late.id, none.id]);
+    expect(stock.available).toBe(30);
+    expect(stock.expired.map((l) => l.id)).toEqual([gone.id]);
+    expect(stock.expiredAmount).toBe(10);
+    expect(stock.nextExpiry).toBe('2027-01-05');
+    expect(isExpired(gone, now)).toBe(true);
+    // The expiry date itself is still good until the end of the day in Lebanon.
+    expect(isExpired(bulgur('2026-12-16'), now)).toBe(false);
+    expect(expiresSoon('2027-01-05', now)).toBe(true);
+    expect(expiresSoon('2027-09-01', now)).toBe(false);
+  });
+  it('keeps the money: unit prices, what the stock is worth, and what went into a batch', () => {
+    const bulgur = lot({
+      initial_quantity: 20,
+      available: 10,
+      facts: { item: 'bulgur', price_total: 30, currency: 'USD' },
+    });
+    const salt = lot({
+      initial_quantity: 5,
+      available: 5,
+      facts: { item: 'salt', price_total: 250000, currency: 'LBP' },
+    });
+    const free = lot({ initial_quantity: 4, available: 4, facts: { item: 'salt' } });
+    expect(unitPrice(bulgur)).toEqual({ price: 1.5, currency: 'USD' });
+    expect(unitPrice(free)).toBeUndefined();
+    expect(stockValue([bulgur, salt, free])).toEqual({ USD: 15, LBP: 250000 });
+    const edges = [
+      { input_lot_id: bulgur.id, output_lot_id: 'b', quantity: 4 },
+      { input_lot_id: salt.id, output_lot_id: 'b', quantity: 1 },
+      { input_lot_id: bulgur.id, output_lot_id: 'other', quantity: 6 },
+    ];
+    expect(batchCost({ lots: [bulgur, salt], edges }, 'b')).toEqual({ USD: 6, LBP: 50000 });
   });
 });

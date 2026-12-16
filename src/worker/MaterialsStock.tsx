@@ -4,15 +4,42 @@
 // stock is recorded as a delivery, so it keeps its date.
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, CircleCheck, CircleDashed, Plus, RefreshCw, TriangleAlert } from 'lucide-react';
-import { saveAction } from '../lib/data';
+import {
+  CalendarClock,
+  Check,
+  CircleCheck,
+  CircleDashed,
+  Milk,
+  PackagePlus,
+  Plus,
+  RefreshCw,
+  Trash2,
+  TriangleAlert,
+} from 'lucide-react';
+import { saveAction, type Snapshot } from '../lib/data';
+import type { Lot } from '../lib/domain';
 import { parseTypedNumber } from '../lib/format';
-import { itemName, materialStock, runningLow, takeOut, type MaterialStock } from '../lib/materials';
+import {
+  addMoney,
+  expiresSoon,
+  isMaterial,
+  itemName,
+  materialName,
+  materialStock,
+  roundMoney,
+  runningLow,
+  stockValue,
+  takeOut,
+  type Currency,
+  type MaterialStock,
+  type Money,
+} from '../lib/materials';
 import { lotConfig } from '../lib/schedules';
+import { usableWhey } from '../simple/payloads';
 import { useRun, type BatchProps } from './batch/CheckCard';
 import { useWorkerText, type WorkerWord } from './copy';
 import { materialIcon } from './materialIcons';
-import { unitText } from './model';
+import { dateText, unitText } from './model';
 import { StatusChip, type Status } from './status';
 
 const kinds = ['measurement_difference', 'lost'] as const;
@@ -27,8 +54,20 @@ function useAmount() {
   };
 }
 
+/** "$12.40" or "1,500,000 LBP": money the way it is written in Lebanon, digits left to right in either language. */
+export function moneyText(currency: Currency, amount: number) {
+  const value = new Intl.NumberFormat('en-GB', {
+    minimumFractionDigits: currency === 'USD' ? 2 : 0,
+    maximumFractionDigits: currency === 'USD' ? 2 : 0,
+  }).format(roundMoney(currency, amount));
+  return currency === 'USD' ? `$${value}` : `${value} LBP`;
+}
+export const moneyList = (money: Money) =>
+  (Object.entries(money) as [Currency, number][]).map(([c, v]) => moneyText(c, v)).join(' · ');
+
 export function MaterialsStock(props: BatchProps) {
   const { w } = useWorkerText();
+  const navigate = useNavigate();
   const stock = materialStock(props.data.lots, props.data.config);
   const groups = [
     { key: 'ingredients', title: w('ingredientsGroup'), items: stock.filter((s) => s.item.kind === 'ingredient') },
@@ -36,17 +75,148 @@ export function MaterialsStock(props: BatchProps) {
   ];
   return (
     <>
+      <section className="w-section m-inventory" aria-labelledby="h-inventory">
+        <h2 id="h-inventory">{w('inventory')}</h2>
+        <p className="b-meta">{w('inventoryNote')}</p>
+        <div className="m-receive">
+          <button className="w-primary" onClick={() => void navigate('/prepare?section=materials')}>
+            <PackagePlus size={20} />
+            {w('receiveItems')}
+          </button>
+          <button className="w-secondary" onClick={() => void navigate('/receive')}>
+            <Milk size={20} />
+            {w('receive')}
+          </button>
+        </div>
+      </section>
       {groups.map((group) => (
         <section key={group.key} className="w-section" id={`stock-${group.key}`} aria-labelledby={`h-${group.key}`}>
           <h2 id={`h-${group.key}`}>{group.title}</h2>
           <ul className="b-card m-rows">
+            {group.key === 'ingredients' && <WheyRow data={props.data} />}
             {group.items.map((s) => (
               <MaterialRow key={s.item.key} {...props} stock={s} />
             ))}
           </ul>
         </section>
       ))}
+      <Purchases data={props.data} />
     </>
+  );
+}
+
+/** Whey is received on its own page, with its readings, but it is part of what is in stock. */
+function WheyRow({ data }: { data: Snapshot }) {
+  const { w } = useWorkerText();
+  const navigate = useNavigate();
+  const amount = useAmount();
+  const whey = usableWhey(data, new Date());
+  const available = Math.round(whey.reduce((sum, l) => sum + (l.available ?? 0), 0) * 100) / 100;
+  const status: Status =
+    available > 0
+      ? { tone: 'ok', Icon: CircleCheck, text: w('readyToUse') }
+      : { tone: 'idle', Icon: CircleDashed, text: w('noneInStock') };
+  return (
+    <li className={`m-row m-row-${status.tone}`}>
+      <div className="m-row-head">
+        <span className="m-item-icon m-ingredient" aria-hidden="true">
+          <Milk size={22} />
+        </span>
+        <span className="m-row-name">
+          <b>{w('wheyTitle')}</b>
+          <StatusChip status={status} />
+        </span>
+        <span className="m-row-amount">
+          <b key={available} className="b-bump">
+            {amount.number(available)}
+          </b>
+          <small>{amount.unit('kg')}</small>
+        </span>
+      </div>
+      <p className="m-expiry">{w('wheyKeeps')}</p>
+      <div className="m-row-actions">
+        <button
+          className="w-secondary"
+          aria-label={`${w('addMore')}: ${w('wheyTitle')}`}
+          onClick={() => void navigate('/receive')}
+        >
+          <Plus size={18} />
+          {w('addMore')}
+        </button>
+      </div>
+    </li>
+  );
+}
+
+/** What arrived lately, from whom, at what price, and whether it was accepted; with what was spent this month. */
+function Purchases({ data }: { data: Snapshot }) {
+  const { w, arabic } = useWorkerText();
+  const amount = useAmount();
+  const deliveries = data.lots
+    .filter((l) => isMaterial(l) || l.type === 'whey')
+    .sort((a, b) => b.observed_at.localeCompare(a.observed_at));
+  if (!deliveries.length) return null;
+  const month = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Beirut' }).format(new Date()).slice(0, 7);
+  const spent: Money = {};
+  for (const lot of deliveries) {
+    const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Beirut' }).format(new Date(lot.observed_at));
+    const total = Number(lot.facts.price_total);
+    // A rejected delivery goes back to the supplier, so it is not counted as spent.
+    if (
+      lot.state !== 'rejected' &&
+      day.startsWith(month) &&
+      Number.isFinite(total) &&
+      ['USD', 'LBP'].includes(String(lot.facts.currency))
+    )
+      addMoney(spent, lot.facts.currency as Currency, total);
+  }
+  const worth = stockValue(data.lots);
+  const supplier = (lot: Lot) => data.suppliers.find((s) => s.id === lot.supplier_id)?.name;
+  return (
+    <section className="w-section" id="stock-purchases" aria-labelledby="h-purchases">
+      <h2 id="h-purchases">{w('purchases')}</h2>
+      <dl className="b-totals m-money">
+        <div>
+          <dt>{w('spentThisMonth')}</dt>
+          <dd>
+            <bdi dir="ltr">{moneyList(spent) || moneyText('USD', 0)}</bdi>
+          </dd>
+        </div>
+        <div>
+          <dt>{w('stockWorth')}</dt>
+          <dd>
+            <bdi dir="ltr">{moneyList(worth) || moneyText('USD', 0)}</bdi>
+          </dd>
+        </div>
+      </dl>
+      <ul className="b-card b-inputs m-purchases">
+        {deliveries.slice(0, 10).map((lot) => {
+          const rejected = lot.state === 'rejected';
+          const total = Number(lot.facts.price_total);
+          const priced = Number.isFinite(total) && ['USD', 'LBP'].includes(String(lot.facts.currency));
+          const from = supplier(lot);
+          return (
+            <li key={lot.id} className={rejected ? 'm-purchase-rejected' : ''}>
+              <span>
+                <b>
+                  {amount.number(lot.initial_quantity ?? 0)} {amount.unit(lot.unit)}{' '}
+                  {lot.type === 'whey' ? w('wheyTitle') : materialName(lot, arabic)}
+                </b>
+                <small>
+                  {[from, dateText(lot.observed_at, arabic)].filter(Boolean).join(' · ')}
+                  {rejected && ` · ${w('rejected')}`}
+                </small>
+              </span>
+              {priced && (
+                <b>
+                  <bdi dir="ltr">{moneyText(lot.facts.currency as Currency, total)}</bdi>
+                </b>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -56,15 +226,39 @@ function MaterialRow({ data, identity, refresh, stock }: BatchProps & { stock: M
   const amount = useAmount();
   const [counting, setCounting] = useState(false);
   const [note, setNote] = useState('');
-  const { item, available, received } = stock;
+  const { item, available, received, expiredAmount, nextExpiry } = stock;
   const Icon = materialIcon(item);
   const name = itemName(item, arabic);
+  const soon = expiresSoon(nextExpiry);
   const status: Status =
     available <= 0
-      ? { tone: 'idle', Icon: CircleDashed, text: w('noneInStock') }
+      ? expiredAmount > 0
+        ? { tone: 'bad', Icon: TriangleAlert, text: w('expired') }
+        : { tone: 'idle', Icon: CircleDashed, text: w('noneInStock') }
       : runningLow(stock)
         ? { tone: 'warn', Icon: TriangleAlert, text: w('runningLow') }
-        : { tone: 'ok', Icon: CircleCheck, text: w('inStock') };
+        : soon
+          ? { tone: 'warn', Icon: CalendarClock, text: w('expiresSoon') }
+          : { tone: 'ok', Icon: CircleCheck, text: w('inStock') };
+  const throwAway = useRun();
+  async function discard() {
+    await throwAway.run(async () => {
+      for (const lot of stock.expired)
+        await refresh(
+          await saveAction(identity, lotConfig(data, lot), 'material_disposition', {
+            lot_id: lot.id,
+            kind: 'disposed',
+            quantity: lot.available,
+            unit: lot.unit,
+            method: '',
+            destination: '',
+            reason: w('expired'),
+            close_lot: true,
+          }),
+        );
+      setNote(w('thrownAway', { value: `${amount.number(expiredAmount)} ${amount.unit(item.unit)}` }));
+    });
+  }
   const share = received > 0 ? Math.min(1, available / received) : 0;
   return (
     <li className={`m-row m-row-${status.tone}`}>
@@ -86,6 +280,29 @@ function MaterialRow({ data, identity, refresh, stock }: BatchProps & { stock: M
       {received > 0 && (
         <div className={`m-meter m-meter-${status.tone}`} aria-hidden="true">
           <i style={{ inlineSize: `${share * 100}%` }} />
+        </div>
+      )}
+      {nextExpiry && available > 0 && (
+        <p className={`m-expiry ${soon ? 'm-expiry-soon' : ''}`}>
+          <CalendarClock size={16} aria-hidden="true" />
+          {w('useBy', { date: dateText(`${nextExpiry}T12:00:00Z`, arabic) })}
+        </p>
+      )}
+      {expiredAmount > 0 && (
+        <div className="m-expired">
+          <p>
+            <TriangleAlert size={16} aria-hidden="true" />
+            {w('expiredAmount', { value: `${amount.number(expiredAmount)} ${amount.unit(item.unit)}` })}
+          </p>
+          <button className="w-secondary" disabled={throwAway.busy} onClick={() => void discard()}>
+            <Trash2 size={18} />
+            {w('throwAway')}
+          </button>
+          {throwAway.error && (
+            <p className="w-error" role="alert">
+              {throwAway.error}
+            </p>
+          )}
         </div>
       )}
       {note && (

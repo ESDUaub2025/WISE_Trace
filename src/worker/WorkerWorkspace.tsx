@@ -7,9 +7,12 @@ import {
   CircleHelp,
   ClipboardList,
   CookingPot,
+  BellRing,
+  Hand,
   Home,
   Languages,
   Milk,
+  Thermometer,
   Package,
   Plus,
   Search,
@@ -24,7 +27,7 @@ import { Sheet } from '../components/ui/sheet';
 import { SimpleContext } from '../simple/context';
 import { mergeSettings, defaultSettings } from '../simple/settings';
 import { Receive } from '../simple/receive';
-import { AddInput, Check as RecordCheck, MoveStage, StartBatch } from '../simple/production';
+import { Check as RecordCheck, MoveStage, StartBatch } from '../simple/production';
 import { Pack } from '../simple/sales';
 import { resolveJob, type Job } from '../simple/jobs';
 import type { PipelineProps } from '../simple/flow';
@@ -41,7 +44,7 @@ import { ReceivePage, WheyOutcome } from './ReceivePage';
 import { StockPage } from './StockPage';
 import { Stickers } from './Stickers';
 import { BatchPage } from './batch/BatchPage';
-import { phaseSummaries } from './batch/phases';
+import { dueToday, phaseSummaries } from './batch/phases';
 import { useWorkerText } from './copy';
 import { dateText, jobWord, lotStatus, nextJob, taskPath, waitingOnTime } from './model';
 import '../simple/simple.css';
@@ -68,7 +71,6 @@ const pipelines = {
   check: RecordCheck,
   stage: MoveStage,
   pack: Pack,
-  add: AddInput,
   close: CloseLot,
 };
 
@@ -116,18 +118,21 @@ export default function WorkerWorkspace() {
     const [, pipeline, id] = location.pathname.split('/').filter(Boolean);
     const moved =
       screen === 'task'
-        ? pipeline === 'receive'
-          ? '/receive'
-          : pipeline === 'decide' && id
-            ? `/whey/${id}`
-            : pipeline === 'batch' && !id
-              ? '/batch/new'
-              : ['check', 'stage', 'pack'].includes(pipeline) && id
-                ? `/batch/${id}`
-                : // Sales are left out for now (lead, D5): jars leave stock on the Stock page.
-                  pipeline === 'sell'
-                  ? `/stock${id ? `?lot=${id}` : ''}`
-                  : undefined
+        ? // Nothing is added to a batch under way any more (Dec 2026): the old link opens the batch.
+          pipeline === 'add' && id
+          ? `/batch/${id}`
+          : pipeline === 'receive'
+            ? '/receive'
+            : pipeline === 'decide' && id
+              ? `/whey/${id}`
+              : pipeline === 'batch' && !id
+                ? '/batch/new'
+                : ['check', 'stage', 'pack'].includes(pipeline) && id
+                  ? `/batch/${id}`
+                  : // Sales are left out for now (lead, D5): jars leave stock on the Stock page.
+                    pipeline === 'sell'
+                    ? `/stock${id ? `?lot=${id}` : ''}`
+                    : undefined
         : undefined;
     if (moved) {
       void navigate(moved, { replace: true });
@@ -179,6 +184,7 @@ export default function WorkerWorkspace() {
     );
   const lotId = screen === 'task' ? segments[2] : segments[1];
   const lot = data?.lots.find((l) => l.id === lotId);
+  const dueCount = data ? dueToday(data).length : 0;
   const context = useMemo(() => ({ settings, identity, data }), [identity, data]);
 
   let content;
@@ -342,6 +348,7 @@ export default function WorkerWorkspace() {
           )}
           {content}
         </div>
+        <DueBadge data={data} />
         <nav className="w-nav" aria-label={arabic ? 'التنقل الرئيسي' : 'Main navigation'}>
           {[
             { path: '/today', label: w('today'), Icon: Home },
@@ -358,6 +365,11 @@ export default function WorkerWorkspace() {
             >
               <Icon size={23} />
               <span>{label}</span>
+              {path === '/today' && dueCount > 0 && (
+                <span className="w-nav-count" aria-label={w('dueTodayCount', { count: dueCount })}>
+                  {dueCount}
+                </span>
+              )}
             </button>
           ))}
         </nav>
@@ -659,6 +671,7 @@ function Today({ data, username }: { data: Snapshot; username: string }) {
           </div>
         </section>
       )}
+      <DueToday data={data} />
       {underWay.length > 0 && (
         <section className="w-section" id="today-batches">
           <h2>{w('batchesUnderWay')}</h2>
@@ -699,6 +712,59 @@ function Today({ data, username }: { data: Snapshot; username: string }) {
       )}
     </main>
   );
+}
+
+/** The daily jobs not done yet today: kneading while fermenting, the drying temperature while drying (Dec 2026). */
+function DueToday({ data }: { data: Snapshot }) {
+  const { w } = useWorkerText();
+  const name = useWorkerNames();
+  const navigate = useNavigate();
+  const due = dueToday(data);
+  if (!due.length) return null;
+  return (
+    <section className="w-section w-due" aria-labelledby="today-due">
+      <h2 id="today-due">
+        <BellRing size={22} aria-hidden="true" />
+        {w('dueTodayTitle')}
+      </h2>
+      <div className="w-list">
+        {due.map(({ lot, checkpoint, phase }) => {
+          const knead = checkpoint.key === 'kneading';
+          const Icon = knead ? Hand : Thermometer;
+          return (
+            <button
+              key={`${lot.id}:${checkpoint.key}`}
+              className="w-lot-row w-due-row"
+              onClick={() => void navigate(`/batch/${lot.id}/${phase.key}`)}
+            >
+              <span className="w-lot-icon w-tone-warn" aria-hidden="true">
+                <Icon size={24} />
+              </span>
+              <span className="w-row-content">
+                <strong>{w(knead ? 'dueKnead' : 'dueDryingTemp')}</strong>
+                <small>{name(lot)}</small>
+              </span>
+              <ChevronRight className="s-flip" size={21} aria-hidden="true" />
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+/** The app icon shows how many daily jobs are left today, where the phone supports it (installed app). */
+function DueBadge({ data }: { data: Snapshot | undefined }) {
+  const count = data ? dueToday(data).length : 0;
+  useEffect(() => {
+    const nav = navigator as Navigator & {
+      setAppBadge?: (n?: number) => Promise<void>;
+      clearAppBadge?: () => Promise<void>;
+    };
+    if (count > 0) void nav.setAppBadge?.(count).catch(() => undefined);
+    else void nav.clearAppBadge?.().catch(() => undefined);
+  }, [count]);
+  return null;
 }
 
 function WorkList({ data }: { data: Snapshot }) {

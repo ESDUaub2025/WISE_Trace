@@ -1,7 +1,7 @@
 import type { Envelope } from '../lib/domain';
 import { demoConfig } from '../lib/demo';
 import { receptionIssues } from '../lib/receipts';
-import { labelLots } from '../lib/materials';
+import { isExpired, labelLots, receiptState } from '../lib/materials';
 
 interface Stock {
   type: string;
@@ -36,7 +36,7 @@ export function validateTestAction(history: Envelope[], action: Envelope, now = 
     if (record.action === 'receipt')
       stock.set(record.id, {
         type: String(p.type),
-        state: 'received',
+        state: receiptState(p),
         quantity: Number(p.quantity),
         unit: String(p.unit),
         generation: p.generation_at as string | undefined,
@@ -156,6 +156,8 @@ export function validateTestAction(history: Envelope[], action: Envelope, now = 
     if (p.definition_key && latestPassed.get(`${String(p.lot_id)}:${String(p.definition_key)}`) !== true)
       return 'recheckFirst';
   }
+  // Everything a batch uses is chosen when it starts; nothing is added while it is made (Dec 2026).
+  if (action.action === 'allocation') return 'noAddingDuringProduction';
   const allocations =
     action.action === 'batch' && Array.isArray(p.allocations)
       ? p.allocations.map(object)
@@ -167,6 +169,8 @@ export function validateTestAction(history: Envelope[], action: Envelope, now = 
     const id = String(allocation.input_lot_id),
       input = stock.get(id);
     if (!input || !positive(allocation.quantity)) return 'positive_quantity';
+    if (input.type !== 'whey' && ['hold', 'rejected', 'closed'].includes(input.state)) return 'materialNotAccepted';
+    if (input.type !== 'whey' && isExpired(input, now)) return 'materialExpired';
     if (['hold', 'rejected', 'closed'].includes(input.state)) return 'wheyNotAccepted';
     if (
       input.type === 'whey' &&
@@ -208,6 +212,7 @@ export function validateTestAction(history: Envelope[], action: Envelope, now = 
       material.quantity < Number(p.package_count)
     )
       return 'noPackagingMaterial';
+    if (material && (material.state === 'rejected' || isExpired(material, now))) return 'noPackagingMaterial';
     // One shared label per jar (lead, Dec 2026), taken from labels in stock.
     if (p.label_lots !== undefined) {
       const parts = labelLots(p);
@@ -221,6 +226,7 @@ export function validateTestAction(history: Envelope[], action: Envelope, now = 
           label.type !== 'packaging_material' ||
           label.unit !== 'unit' ||
           ['closed', 'rejected', 'hold'].includes(label.state) ||
+          isExpired(label, now) ||
           label.quantity < part.quantity - 1e-9
         )
           return 'notEnoughLabels';

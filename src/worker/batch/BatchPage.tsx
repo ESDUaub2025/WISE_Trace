@@ -2,7 +2,7 @@
 // beside it (a sidebar on wide screens, a step bar on phones). Every input of a stage is on its page.
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, Plus, QrCode } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, Info, QrCode } from 'lucide-react';
 import { saveAction, type Snapshot } from '../../lib/data';
 import type { Lot } from '../../lib/domain';
 import { lotConfig, stageProgress } from '../../lib/schedules';
@@ -41,10 +41,13 @@ import {
   itemName,
   kindOf,
   labelsForJars,
+  batchCost,
   materialName,
   materialStock,
   nameInLanguage,
+  type MaterialItem,
 } from '../../lib/materials';
+import { moneyList } from '../MaterialsStock';
 import { materialIcon } from '../materialIcons';
 import './batch.css';
 
@@ -212,11 +215,11 @@ function Later({ config, phase, before }: { config: ReturnType<typeof lotConfig>
   );
 }
 
-/** What went into the batch, with a way to add more while it is under way. */
-function Inputs({ data, lot, canAdd }: { data: Snapshot; lot: Lot; canAdd: boolean }) {
+/** What went into the batch, and what it cost. Nothing is added once a batch has started (Dec 2026). */
+function Inputs({ data, lot }: { data: Snapshot; lot: Lot }) {
   const { w, arabic } = useWorkerText();
-  const navigate = useNavigate();
   const name = useWorkerNames();
+  const cost = moneyList(batchCost(data, lot.id));
   const edges = data.edges.filter((e) => e.output_lot_id === lot.id);
   const inputs = edges
     .map((edge) => ({ edge, input: data.lots.find((l) => l.id === edge.input_lot_id) }))
@@ -238,11 +241,10 @@ function Inputs({ data, lot, canAdd }: { data: Snapshot; lot: Lot; canAdd: boole
         ))}
       </ul>
       {!hasIngredient && <p className="w-notice">{w('noIngredientsYet')}</p>}
-      {canAdd && (
-        <button className="w-secondary" onClick={() => void navigate(`/task/add/${lot.id}`)}>
-          <Plus size={20} />
-          {w('addInput')}
-        </button>
+      {cost && (
+        <p className="b-meta b-cost">
+          {w('batchCost')}: <bdi dir="ltr">{cost}</bdi>
+        </p>
       )}
     </section>
   );
@@ -269,8 +271,7 @@ function StagePanel({
       {phaseCheckpoints(config, phase).map((c) => (
         <CheckCard key={c.key} data={data} lot={lot} checkpoint={c} identity={identity} refresh={refresh} />
       ))}
-      {first && <Inputs data={data} lot={lot} canAdd={!done} />}
-      {!first && !done && <Inputs data={data} lot={lot} canAdd />}
+      {first && <Inputs data={data} lot={lot} />}
       {!done && next && <FinishBar data={data} identity={identity} refresh={refresh} lot={lot} next={next} />}
     </>
   );
@@ -368,7 +369,9 @@ function NewBatch({ data, identity, refresh }: BatchProps) {
   const overWhey = whey.some((l) => (Number(answers[`whey:${l.id}`]) || 0) > (l.available ?? 0));
   const ticked = items.filter((i) => ticks[i.key]).length;
   const overIngredient = ingredients.some((s) => (Number(answers[`ingredient:${s.item.key}`]) || 0) > s.available);
-  const back = encodeURIComponent('/batch/new');
+  // The whey-to-bulgur ratio, as the procedure states it ("3 : 1").
+  const bulgurKg = Number(answers['ingredient:bulgur']) || 0;
+  const ratio = wheyKg > 0 && bulgurKg > 0 ? `${Math.round((wheyKg / bulgurKg) * 10) / 10} : 1` : '';
 
   async function start() {
     const ok = await run(async () => {
@@ -480,12 +483,8 @@ function NewBatch({ data, identity, refresh }: BatchProps) {
             ))}
           </div>
         ) : (
-          <p className="w-notice">{w('noUsableWhey')}</p>
+          <StockTip text={w('noUsableWhey')} />
         )}
-        <button className="w-secondary" onClick={() => void navigate(`/receive?return=${back}`)}>
-          <Plus size={20} />
-          {w('recordDelivery')}
-        </button>
       </section>
       <section className="b-card">
         <header className="b-card-head">
@@ -494,29 +493,7 @@ function NewBatch({ data, identity, refresh }: BatchProps) {
         <div className="b-stack">
           {ingredients.map(({ item, available }) => {
             const label = itemName(item, arabic);
-            if (available <= 0) {
-              const Icon = materialIcon(item);
-              return (
-                <div key={item.key} className="b-missing">
-                  <span className={`m-item-icon m-${item.kind}`} aria-hidden="true">
-                    <Icon size={20} />
-                  </span>
-                  <span>
-                    <b>{label}</b>
-                    <small>{w('noneInStock')}</small>
-                  </span>
-                  <button
-                    className="w-secondary"
-                    onClick={() =>
-                      void navigate(`/prepare?section=materials&kind=ingredient&item=${item.key}&return=${back}`)
-                    }
-                  >
-                    <Plus size={18} />
-                    {w('recordItem').replace('{{item}}', label)}
-                  </button>
-                </div>
-              );
-            }
+            if (available <= 0) return <MissingItem key={item.key} item={item} />;
             const suggested = recipeAmount(config, item.name.en, wheyKg);
             const unit = unitText(item.unit, arabic, '');
             return (
@@ -537,13 +514,11 @@ function NewBatch({ data, identity, refresh }: BatchProps) {
             );
           })}
         </div>
-        <button
-          className="w-text b-other"
-          onClick={() => void navigate(`/prepare?section=materials&kind=ingredient&item=other&return=${back}`)}
-        >
-          <Plus size={18} />
-          {w('somethingElse')}
-        </button>
+        {ratio && (
+          <p className="b-ratio">
+            {w('wheyToBulgur')}: <bdi dir="ltr">{ratio}</bdi>
+          </p>
+        )}
       </section>
       <div className="b-finish">
         {error && (
@@ -625,7 +600,6 @@ function PackPanel({ data, identity, refresh, lot, phase }: BatchProps & { lot: 
 function PackForm({ data, identity, refresh, lot }: BatchProps & { lot: Lot }) {
   const { w, arabic } = useWorkerText();
   const { t, words } = useText();
-  const navigate = useNavigate();
   const { settings } = useSimple();
   const config = lotConfig(data, lot);
   const questions = settings.questions.pack;
@@ -645,7 +619,6 @@ function PackForm({ data, identity, refresh, lot }: BatchProps & { lot: Lot }) {
   // Every jar takes one shared label; the QR sticker printed for it tells the batches apart (lead, Dec 2026).
   const jars = count > 0 && Number.isInteger(count) ? count : 0;
   const labels = labelsForJars(data.lots, jars, config);
-  const LabelIcon = materialIcon(labels.stock.item);
   // With no labels at all, say so before anyone types how many jars.
   const shortOfLabels = !labels.parts || labels.stock.available <= 0;
   const packedKg = count > 0 ? count * Number(answers.size_kg) : 0;
@@ -654,14 +627,7 @@ function PackForm({ data, identity, refresh, lot }: BatchProps & { lot: Lot }) {
   if (!boxes.length)
     return (
       <section className="b-card">
-        <p className="w-notice">{w('noJarsMaterial')}</p>
-        <button
-          className="w-secondary"
-          onClick={() => void navigate(`/prepare?section=materials&return=${encodeURIComponent(`/batch/${lot.id}`)}`)}
-        >
-          <Plus size={20} />
-          {w('addMaterial')}
-        </button>
+        <StockTip text={w('noJarsMaterial')} />
       </section>
     );
   async function pack() {
@@ -712,34 +678,19 @@ function PackForm({ data, identity, refresh, lot }: BatchProps & { lot: Lot }) {
         ))}
       </div>
       {count > 0 && !box && <p className="w-error">{t('noPackagingMaterial', { ns: ['simple', 'translation'] })}</p>}
-      <div className={shortOfLabels ? 'b-missing' : 'b-labels'}>
-        <span className={`m-item-icon m-${labels.stock.item.kind}`} aria-hidden="true">
-          <LabelIcon size={20} />
-        </span>
-        <span>
-          <b>{itemName(labels.stock.item, arabic)}</b>
-          <small>
-            {jars > 0
-              ? w(labels.parts ? 'labelsTaken' : 'labelsShort', {
-                  count: jars,
-                  left: labels.stock.available - (labels.parts ? jars : 0),
-                  have: labels.stock.available,
-                })
-              : w('labelsPerJar', { have: labels.stock.available })}
-          </small>
-        </span>
-        {shortOfLabels && (
-          <button
-            className="w-secondary"
-            onClick={() =>
-              void navigate(`/prepare?section=materials&item=labels&return=${encodeURIComponent(`/batch/${lot.id}`)}`)
-            }
-          >
-            <Plus size={18} />
-            {w('recordItem', { item: itemName(labels.stock.item, arabic) })}
-          </button>
-        )}
-      </div>
+      <MissingItem
+        item={labels.stock.item}
+        missing={shortOfLabels}
+        note={
+          jars > 0
+            ? w(labels.parts ? 'labelsTaken' : 'labelsShort', {
+                count: jars,
+                left: labels.stock.available - (labels.parts ? jars : 0),
+                have: labels.stock.available,
+              })
+            : w('labelsPerJar', { have: labels.stock.available })
+        }
+      />
       {type && (
         <p className="b-meta">
           {t('bestBefore', { date: dateText(`${bestBefore(config, type, new Date())}T12:00:00Z`, arabic) })}
@@ -784,6 +735,56 @@ function PackForm({ data, identity, refresh, lot }: BatchProps & { lot: Lot }) {
         {count > 0 ? ` ${count}` : ''}
       </button>
     </section>
+  );
+}
+
+/** Production only uses what is in stock (Dec 2026): when something is missing, the tip says where to add it. */
+function StockTip({ text }: { text: string }) {
+  const { w } = useWorkerText();
+  const navigate = useNavigate();
+  return (
+    <div className="b-tip" role="note">
+      <p>
+        <Info size={20} aria-hidden="true" />
+        <span>
+          {text} {w('addInStockFirst')}
+        </span>
+      </p>
+      <button className="w-secondary" onClick={() => void navigate('/stock')}>
+        {w('goToStock')}
+        <ArrowRight className="s-flip" size={18} />
+      </button>
+    </div>
+  );
+}
+
+/** An item a step needs, with how much there is; when there is not enough, a tip to add it in Stock first. */
+function MissingItem({ item, note, missing = true }: { item: MaterialItem; note?: string; missing?: boolean }) {
+  const { w, arabic } = useWorkerText();
+  const navigate = useNavigate();
+  const Icon = materialIcon(item);
+  return (
+    <div className={missing ? 'b-missing' : 'b-labels'}>
+      <span className={`m-item-icon m-${item.kind}`} aria-hidden="true">
+        <Icon size={20} />
+      </span>
+      <span>
+        <b>{itemName(item, arabic)}</b>
+        <small>{note ?? w('noneInStock')}</small>
+      </span>
+      {missing && (
+        <>
+          <p className="b-missing-tip">
+            <Info size={16} aria-hidden="true" />
+            {w('addInStockFirst')}
+          </p>
+          <button className="w-secondary" onClick={() => void navigate('/stock')}>
+            {w('goToStock')}
+            <ArrowRight className="s-flip" size={18} />
+          </button>
+        </>
+      )}
+    </div>
   );
 }
 

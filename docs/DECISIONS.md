@@ -74,3 +74,16 @@ Active-batch SOP migration requires unchanged stages/checkpoints, current new tr
 
 **Existing accounts need new passwords.** Old password hashes are not carried over (different library format, and the owner approved erasing user data). Roles, PINs and all business records are kept.
 
+
+
+### Inventory apart from production (2026-12-16)
+
+**Everything production uses is received into stock first.** Bulgur, salt, jars, bags, labels and other items arrive on the Stock page ("Receive items"). Each delivery records its supplier, the supplier's lot number, expiry date (required for ingredients), the price paid (USD or LBP, chosen per delivery) and a short inspection. With every box ticked and the date not passed, the delivery is accepted into stock. Otherwise it is recorded as rejected, with what was wrong, and never reaches production. Whey keeps its own reception check.
+
+**Production only takes from stock.** The batch pages no longer have buttons for recording a delivery. A missing item shows a tip that leads to Stock. Nothing can be added to a batch once it has started; the server-side check refuses allocations. Expired, rejected or held materials are refused for mixing and packing, and stock is used soonest-expiry first. Expired stock is shown separately, with a "Throw it away" action.
+
+**Money is tracked, not accounted.** Stock shows what was spent this month (rejected deliveries are not counted) and what the stock is worth at purchase price. Each batch shows the cost of the bulgur, salt and other items it used. Amounts in different currencies are listed side by side, never converted.
+
+**Daily reminders without a server.** Kneading during fermentation and the drying temperature are daily checks. Until done each day they show on the batch page, in a "To do today" list, as a count on the Today tab, and as the app icon badge where the phone supports it. Real push notifications need a server, which this deployment does not have.
+
+**Other traceability fields.** These are recorded without limits until the project lead sets them: how the whey was prepared, fermentation pH and temperature, the drying method, and final moisture. Packing records the storage conditions. Jars that leave as sold or given can record who or where they went to.

@@ -562,8 +562,21 @@
 }
 .w-form-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  align-items: end;
   gap: 16px;
+}
+/* Tick boxes inside a form keep their row layout, not the stacked label-over-input of a form field. */
+.w-form .s-toggle {
+  flex-direction: row;
+  font-size: 1rem;
+}
+.w-form .s-toggle input {
+  width: 26px;
+  height: 26px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
 }
 .w-error {
   background: #fde7df;
@@ -1487,4 +1500,137 @@
   .q-sheet img:last-child {
     break-after: auto;
   }
+}
+
+/* Inventory on the Stock page (Dec 2026): receiving, expiry, purchases. */
+.m-receive {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+.m-receive button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.m-inventory .b-meta {
+  margin: 0 0 14px;
+}
+.m-expiry {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 14px;
+  color: #59654f;
+}
+.m-expiry-soon {
+  color: var(--w-warn);
+  font-weight: 600;
+}
+.m-expired {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--w-bad-soft);
+  color: var(--w-bad);
+}
+.m-expired p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: 600;
+}
+.m-expired .w-secondary {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  border-color: var(--w-bad-line);
+  color: var(--w-bad);
+}
+.m-money dd bdi {
+  font-variant-numeric: tabular-nums;
+}
+.m-purchases li {
+  flex-wrap: nowrap;
+}
+.m-purchases li > span {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.m-purchases li > b {
+  flex: none;
+}
+.m-purchases small {
+  color: #59654f;
+}
+.m-purchases b bdi {
+  font-variant-numeric: tabular-nums;
+}
+.m-purchase-rejected > span b {
+  text-decoration: line-through;
+  text-decoration-color: var(--w-bad);
+}
+.m-purchase-rejected small {
+  color: var(--w-bad);
+}
+.r-suppliers .b-chips {
+  margin-bottom: 4px;
+}
+.r-price {
+  display: grid;
+  gap: 10px;
+}
+.r-price .b-meta {
+  margin: 0;
+}
+.r-reject {
+  border-color: var(--w-bad-line);
+  color: var(--w-bad);
+}
+.w-form .w-primary,
+.w-form .w-secondary {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Today: the daily jobs still to do, and their count on the Today tab. */
+.w-due h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.w-due h2 svg {
+  color: var(--w-warn);
+}
+.w-due-row small {
+  color: #59654f;
+}
+.w-nav button {
+  position: relative;
+}
+.w-nav-count {
+  position: absolute;
+  top: 4px;
+  inset-inline-start: calc(50% + 6px);
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--w-warn);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
 }

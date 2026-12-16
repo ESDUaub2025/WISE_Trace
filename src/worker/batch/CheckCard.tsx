@@ -1,8 +1,8 @@
 // One check of the procedure, recorded in place on a batch page (docs/BATCH_STAGES_SPEC.md 4.7).
 // A failed check becomes a problem; the worker says what was done and checks again (project lead, D4).
 import { useState } from 'react';
-import { AlertTriangle, Check, CircleDashed, Clock } from 'lucide-react';
-import { saveAction, type Snapshot } from '../../lib/data';
+import { AlertTriangle, BellRing, Check, CircleDashed, Clock } from 'lucide-react';
+import { saveAction, type Row, type Snapshot } from '../../lib/data';
 import type { Checkpoint, Identity, Lot } from '../../lib/domain';
 import { lotConfig } from '../../lib/schedules';
 import { checkpointPayload, outOfRange } from '../../simple/payloads';
@@ -11,7 +11,7 @@ import { useText } from '../../simple/text';
 import { fileTesting } from '../../testing/file-mode';
 import { useWorkerText, type WorkerWord } from '../copy';
 import { dateText } from '../model';
-import { checkState, isCritical } from './phases';
+import { checkState, dailyChecks, doneToday, isCritical } from './phases';
 
 export type SavedRefresh = (savedId?: string) => Promise<Snapshot>;
 export interface BatchProps {
@@ -54,7 +54,7 @@ export function CheckCard({
   const { w, arabic } = useWorkerText();
   const state = checkState(data, lot, checkpoint);
   const label = arabic ? checkpoint.label.ar : checkpoint.label.en;
-  const repeating = !!checkpoint.interval_hours;
+  const repeating = !!checkpoint.interval_hours || !!checkpoint.log;
   const [again, setAgain] = useState(false);
   const [fix, setFix] = useState<(typeof fixes)[number] | null>(null);
   const [fixWords, setFixWords] = useState('');
@@ -62,7 +62,11 @@ export function CheckCard({
   const { busy, error, run } = useRun();
   const config = lotConfig(data, lot);
 
-  async function record(values: { value?: number; allOk: boolean; checklist?: Record<string, boolean> }) {
+  // A daily job of the batch's current stage (kneading, the drying temperature): done today, or still to do.
+  const daily = !readOnly && lot.stage === checkpoint.stage && dailyChecks[checkpoint.stage] === checkpoint.key;
+  const today = daily ? doneToday(state) : false;
+
+  async function record(values: CheckValues) {
     const fixing = state.problem;
     let passed = values.allOk;
     const ok = await run(async () => {
@@ -120,15 +124,25 @@ export function CheckCard({
   const behind = state.dueAt ? Date.now() - Date.parse(state.dueAt) : -1;
   const late = behind > 3600000 ? 'overdue' : behind >= 0 ? 'now' : undefined;
   return (
-    <section className={`b-card ${state.problem ? 'b-card-problem' : ''}`} aria-labelledby={`check-${checkpoint.key}`}>
+    <section
+      className={`b-card ${state.problem ? 'b-card-problem' : daily && !today ? 'b-card-due' : ''}`}
+      aria-labelledby={`check-${checkpoint.key}`}
+    >
       <header className="b-card-head">
         <h3 id={`check-${checkpoint.key}`}>
           {label}
           {isCritical(checkpoint) && <span className="b-critical">!</span>}
         </h3>
-        {status}
+        {/* A daily check says where it stands for today just below; the general badge would repeat it. */}
+        {(!daily || state.problem) && status}
       </header>
-      {state.dueAt && !readOnly && (
+      {daily && (
+        <p className={`b-today ${today ? 'b-today-done' : ''}`}>
+          {today ? <Check size={16} aria-hidden="true" /> : <BellRing size={16} aria-hidden="true" />}
+          {w(today ? 'doneTodayNote' : 'notDoneToday')}
+        </p>
+      )}
+      {state.dueAt && !readOnly && !daily && (
         <p className={`b-due ${late === 'overdue' ? 'b-overdue' : ''}`}>
           <Clock size={16} />
           {late === 'overdue'
@@ -143,7 +157,15 @@ export function CheckCard({
           {state.records.slice(-5).map((r) => {
             const payload = (r.payload ?? {}) as Record<string, unknown>;
             const ok = payload.all_ok !== false;
-            const value = typeof payload.value === 'number' ? `${payload.value} ${checkpoint.unit ?? ''}` : '';
+            const option = checkpoint.options?.find((o) => o.key === payload.choice);
+            const value =
+              typeof payload.value === 'number'
+                ? `${payload.value} ${checkpoint.unit ?? ''}`
+                : option
+                  ? arabic
+                    ? option.label.ar
+                    : option.label.en
+                  : '';
             return (
               <li key={String(r.id)} className={ok ? '' : 'b-log-bad'}>
                 {ok ? <Check size={15} /> : <AlertTriangle size={15} />}
@@ -161,6 +183,7 @@ export function CheckCard({
       )}
       {!repeating && state.latest && !state.problem && !again && (
         <p className="b-meta">
+          {checkpoint.response_type === 'choice' && <ChoiceText checkpoint={checkpoint} record={state.latest} />}
           {dateText(state.latest.observed_at, arabic, true)}
           {!readOnly && (
             <button className="w-text" onClick={() => setAgain(true)}>
@@ -201,6 +224,16 @@ export function CheckCard({
   );
 }
 
+type CheckValues = { value?: number; choice?: string; allOk: boolean; checklist?: Record<string, boolean> };
+
+/** The answer of a choice check ("In the sun · "), in the reader's language. */
+function ChoiceText({ checkpoint, record }: { checkpoint: Checkpoint; record: Row }) {
+  const { arabic } = useWorkerText();
+  const choice = ((record.payload ?? {}) as Record<string, unknown>).choice;
+  const option = checkpoint.options?.find((o) => o.key === choice);
+  return option ? <b>{`${arabic ? option.label.ar : option.label.en} · `}</b> : null;
+}
+
 function CheckForm({
   checkpoint,
   busy,
@@ -208,7 +241,7 @@ function CheckForm({
 }: {
   checkpoint: Checkpoint;
   busy: boolean;
-  onSave: (values: { value?: number; allOk: boolean; checklist?: Record<string, boolean> }) => void;
+  onSave: (values: CheckValues) => void;
 }) {
   const { w, arabic } = useWorkerText();
   const { t } = useText();
@@ -255,6 +288,16 @@ function CheckForm({
       </div>
     );
   }
+  if (checkpoint.response_type === 'choice')
+    return (
+      <div className="b-chips b-choice" role="group" aria-label={arabic ? checkpoint.label.ar : checkpoint.label.en}>
+        {(checkpoint.options ?? []).map((option) => (
+          <button key={option.key} disabled={busy} onClick={() => onSave({ choice: option.key, allOk: true })}>
+            {arabic ? option.label.ar : option.label.en}
+          </button>
+        ))}
+      </div>
+    );
   if (checkpoint.response_type === 'boolean')
     return (
       <div className="b-buttons">

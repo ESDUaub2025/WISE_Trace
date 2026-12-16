@@ -6,6 +6,7 @@ import { emptyTestWorkspace } from '../../testing/empty-workspace';
 import {
   batchPhases,
   batchTotals,
+  dueToday,
   finishCheck,
   phaseSummaries,
   recipeAmount,
@@ -114,5 +115,20 @@ describe('batch pages', () => {
       jars: 20,
       packedKg: 10,
     });
+  });
+  it('lists the daily jobs still to do today: kneading while fermenting, the drying temperature while drying', () => {
+    const now = Date.parse('2026-12-03T15:00:00Z');
+    const fermenting = batch('fermentation');
+    expect(dueToday(workspace(fermenting), now).map((d) => [d.checkpoint.key, d.phase.key])).toEqual([
+      ['kneading', 'ferment'],
+    ]);
+    // Kneaded yesterday: due again today. Kneaded this morning (Lebanon time): done for today.
+    const yesterday = { records: [check('kneading', true, '2026-12-02T09:00:00Z')] };
+    expect(dueToday(workspace(fermenting, yesterday), now)).toHaveLength(1);
+    const morning = { records: [check('kneading', true, '2026-12-03T05:00:00Z')] };
+    expect(dueToday(workspace(fermenting, morning), now)).toHaveLength(0);
+    expect(dueToday(workspace(batch('drying')), now).map((d) => d.checkpoint.key)).toEqual(['drying_temperature']);
+    expect(dueToday(workspace(batch('mixing')), now)).toHaveLength(0);
+    expect(dueToday(workspace({ ...fermenting, facts: { abandoned: true } }), now)).toHaveLength(0);
   });
 });

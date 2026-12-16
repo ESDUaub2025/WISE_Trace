@@ -20,7 +20,7 @@ import { syncStatus } from '../offline/sync-status';
 import { signOfflineDecision } from '../session/offline-signoff';
 import { localProductionTasks, lotConfig } from './schedules';
 import { receptionIssues } from './receipts';
-import { labelLots } from './materials';
+import { labelLots, receiptState } from './materials';
 import { introTrainingContent, introAssessment } from './learning-demo';
 import { demoConfig, demoEdges, demoIdentity, demoLots, demoSuppliers, demoTasks, ids } from './demo';
 
@@ -360,7 +360,7 @@ export async function overlay(data: Snapshot, identity: Identity, sharedEntries?
         code:
           entry.code ??
           `~${e.action === 'batch' ? 'KB' : e.action === 'packaging' ? 'PK' : p.type === 'whey' ? 'WL' : 'ML'}-${e.id.slice(0, 6)}`,
-        state: e.action === 'batch' ? 'draft' : 'received',
+        state: e.action === 'batch' ? 'draft' : e.action === 'receipt' ? receiptState(p) : 'received',
         unit: String(p.unit ?? 'kg'),
         initial_quantity: Number(p.quantity ?? 0),
         available: Number(p.quantity ?? 0),
@@ -579,6 +579,7 @@ export async function overlay(data: Snapshot, identity: Identity, sharedEntries?
         mass_kg: Number(p.size_kg) * Number(p.package_count),
         best_before: p.best_before,
         storage_location: p.storage_location,
+        storage_conditions: p.storage_conditions,
         label: p.label,
       });
       const batch = result.lots.find((l) => l.id === p.batch_id);

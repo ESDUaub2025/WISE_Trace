@@ -153,7 +153,15 @@ function History({ data, lot }: { data: Snapshot; lot: Lot }) {
           ? w('resolved')
           : w(record.kind === 'testing_review' ? 'decision' : 'note');
     // A check's own pass/fail is in its title; the lines carry the reading and what was noted.
-    const lines = evidenceText(checkpoint ? { ...p, all_ok: undefined } : p, arabic, w('yes'), w('no'));
+    const option = checkpoint?.options?.find((o) => o.key === p.choice);
+    const lines = evidenceText(
+      checkpoint ? { ...p, all_ok: undefined, choice: undefined } : p,
+      arabic,
+      w('yes'),
+      w('no'),
+    );
+    // A choice check's answer in words ("In the sun"), not its key.
+    if (option) lines.unshift(arabic ? option.label.ar : option.label.en);
     if (['accepted', 'hold', 'rejected', 'released'].includes(String(p.outcome)))
       lines.unshift(w(p.outcome as WorkerWord));
     const checks = p.checklist && typeof p.checklist === 'object' ? (p.checklist as Record<string, unknown>) : {};

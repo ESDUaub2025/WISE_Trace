@@ -33,6 +33,25 @@ const normal = (value: unknown) =>
 export const isMaterial = (lot: Lot) => materialTypes.includes(lot.type);
 export const inStock = (lot: Lot) => (lot.available ?? 0) > 1e-9 && !unusable.includes(lot.state);
 
+/** The supplier's expiry date ("2027-03-31"), when one was recorded. */
+export const expiryOf = (lot: Pick<Lot, 'facts'>) =>
+  typeof lot.facts.expiry_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(lot.facts.expiry_date)
+    ? lot.facts.expiry_date
+    : undefined;
+/** Past its expiry date: the date itself is still good until the end of that day in Lebanon. */
+export const isExpired = (lot: Pick<Lot, 'facts'>, now = Date.now()) => {
+  const expiry = expiryOf(lot);
+  return !!expiry && Date.parse(`${expiry}T23:59:59+02:00`) < now;
+};
+const soonDays = 30;
+export const expiresSoon = (expiry: string | undefined, now = Date.now()) =>
+  !!expiry && Date.parse(`${expiry}T23:59:59+02:00`) - now < soonDays * 86400000;
+/** Accepted on delivery (or recorded before deliveries were inspected), in stock and in date: ready for production. */
+export const usable = (lot: Lot, now = Date.now()) => inStock(lot) && !isExpired(lot, now);
+/** Soonest expiry first, then oldest delivery: what runs out of date is used before it does. */
+const useFirst = (a: Lot, b: Lot) =>
+  (expiryOf(a) ?? '9999').localeCompare(expiryOf(b) ?? '9999') || a.observed_at.localeCompare(b.observed_at);
+
 /** What kind of material a recorded lot is. Packing material recorded before labels existed is a container. */
 export function kindOf(lot: Lot): MaterialKind {
   if (lot.type === 'ingredient') return 'ingredient';
@@ -78,27 +97,35 @@ export function materialCatalogue(lots: Lot[], config?: Pick<Config, 'definition
 
 export interface MaterialStock {
   item: MaterialItem;
-  /** Lots of this item that can still be used, oldest first: the ones to use up first. */
+  /** Lots of this item that can be used now, the one to use first first (soonest expiry, then oldest). */
   lots: Lot[];
   available: number;
   /** What those lots held when they arrived, to show how much of it is left. */
   received: number;
+  /** Lots still on the shelf but past their expiry date: never used, only thrown away. */
+  expired: Lot[];
+  expiredAmount: number;
+  /** The soonest expiry date among the usable lots. */
+  nextExpiry?: string;
 }
 
 const round = (value: number) => Math.round(value * 1000) / 1000;
 
 /** How much of each item is in stock now. */
-export function materialStock(lots: Lot[], config?: Pick<Config, 'definition'>): MaterialStock[] {
+export function materialStock(lots: Lot[], config?: Pick<Config, 'definition'>, now = Date.now()): MaterialStock[] {
   const items = materialCatalogue(lots, config);
   return items.map((item) => {
-    const mine = lots
-      .filter((l) => isMaterial(l) && inStock(l) && itemKeyOf(l, items) === item.key)
-      .sort((a, b) => a.observed_at.localeCompare(b.observed_at));
+    const shelf = lots.filter((l) => isMaterial(l) && inStock(l) && itemKeyOf(l, items) === item.key);
+    const mine = shelf.filter((l) => !isExpired(l, now)).sort(useFirst);
+    const expired = shelf.filter((l) => isExpired(l, now)).sort(useFirst);
     return {
       item,
       lots: mine,
       available: round(mine.reduce((sum, l) => sum + (l.available ?? 0), 0)),
       received: round(mine.reduce((sum, l) => sum + Math.max(l.initial_quantity ?? 0, l.available ?? 0), 0)),
+      expired,
+      expiredAmount: round(expired.reduce((sum, l) => sum + (l.available ?? 0), 0)),
+      nextExpiry: mine.map(expiryOf).find(Boolean),
     };
   });
 }
@@ -123,19 +150,120 @@ export function nameInLanguage(name: string, arabic: boolean) {
   return item ? itemName(item, arabic) : name;
 }
 
+export const currencies = ['USD', 'LBP'] as const;
+export type Currency = (typeof currencies)[number];
+
+/** What is checked when a delivery arrives, by kind of item. Every box ticked accepts it; anything else rejects it. */
+export const inspectionItems: Record<MaterialKind, { key: string; label: { en: string; ar: string } }[]> = {
+  ingredient: [
+    { key: 'packaging', label: { en: 'Bags or packs closed and undamaged', ar: 'الأكياس أو العبوات مغلقة وسليمة' } },
+    { key: 'clean', label: { en: 'Clean: no insects, mould or dirt', ar: 'نظيف: لا حشرات ولا عفن ولا أوساخ' } },
+    { key: 'normal', label: { en: 'Colour and smell are normal', ar: 'اللون والرائحة طبيعيان' } },
+    { key: 'date', label: { en: 'Expiry date checked', ar: 'تم التحقق من تاريخ الانتهاء' } },
+  ],
+  container: [
+    { key: 'clean', label: { en: 'Clean and dry inside', ar: 'نظيفة وجافة من الداخل' } },
+    { key: 'undamaged', label: { en: 'No cracks, holes or broken seals', ar: 'لا شقوق ولا ثقوب ولا أغطية مكسورة' } },
+    { key: 'food', label: { en: 'Made for food', ar: 'مخصصة للطعام' } },
+  ],
+  supply: [
+    { key: 'undamaged', label: { en: 'Undamaged and dry', ar: 'سليمة وجافة' } },
+    { key: 'right', label: { en: 'The right item, printed correctly', ar: 'الصنف الصحيح، مطبوع بشكل صحيح' } },
+  ],
+};
+
+/** A delivery as it was received: who sent it, its own lot number and expiry, what it cost, and the inspection. */
+export interface Delivery {
+  supplierId: string;
+  supplierLot?: string;
+  expiryDate?: string;
+  price?: number;
+  currency?: Currency;
+  checklist: Record<string, boolean>;
+  /** Why it was rejected, when a box was left unticked. */
+  reason?: string;
+  /** Already past its expiry date when it arrived: rejected whatever was ticked. */
+  expired?: boolean;
+}
+
+/** Every box ticked: the delivery is accepted and can be used. Otherwise it is recorded as rejected. */
+export const deliveryAccepted = (kind: MaterialKind, checklist: Record<string, boolean>) =>
+  inspectionItems[kind].every((i) => checklist[i.key]);
+
 /** The receipt that adds some of an item to stock. Usual items are saved by their English name and their key. */
-export function materialReceipt(item: MaterialItem, quantity: number) {
+export function materialReceipt(item: MaterialItem, quantity: number, delivery?: Delivery) {
   return {
     type: item.kind === 'ingredient' ? 'ingredient' : 'packaging_material',
     quantity,
     unit: item.unit,
+    ...(delivery ? { supplier_id: delivery.supplierId } : {}),
     facts: {
       name: item.name.en,
       ingredient_type: item.name.en,
       item: item.key.startsWith('name:') ? undefined : item.key,
       ...(item.kind === 'ingredient' ? {} : { container: item.kind === 'container' }),
+      ...(delivery
+        ? {
+            supplier_lot: delivery.supplierLot?.trim() || undefined,
+            expiry_date: delivery.expiryDate || undefined,
+            ...priceFacts(delivery.price, delivery.currency),
+            inspection: delivery.checklist,
+            decision: deliveryAccepted(item.kind, delivery.checklist) && !delivery.expired ? 'accepted' : 'rejected',
+            decision_reason: delivery.reason?.trim() || undefined,
+          }
+        : {}),
     },
   };
+}
+
+/** What a delivery cost, saved with it: the total paid and its currency. */
+export const priceFacts = (price: number | undefined, currency: Currency | undefined) =>
+  price !== undefined && Number.isFinite(price) && price >= 0
+    ? { price_total: price, currency: currency ?? 'USD' }
+    : {};
+
+/** The price of one unit (kg, L or piece) of a delivery, when its price was recorded. */
+export function unitPrice(lot: Pick<Lot, 'facts' | 'initial_quantity'>) {
+  const total = Number(lot.facts.price_total);
+  const quantity = Number(lot.initial_quantity);
+  const currency = lot.facts.currency;
+  if (!Number.isFinite(total) || total < 0 || !(quantity > 0) || !currencies.includes(currency as Currency))
+    return undefined;
+  return { price: total / quantity, currency: currency as Currency };
+}
+
+/** Money per currency, rounded to cents (dollars) or whole pounds. */
+export type Money = Partial<Record<Currency, number>>;
+export function addMoney(into: Money, currency: Currency, amount: number) {
+  into[currency] = (into[currency] ?? 0) + amount;
+  return into;
+}
+export const roundMoney = (currency: Currency, amount: number) =>
+  currency === 'LBP' ? Math.round(amount) : Math.round(amount * 100) / 100;
+
+/** What the stock on the shelf is worth, at what it cost. */
+export function stockValue(lots: Lot[], now = Date.now()): Money {
+  const value: Money = {};
+  for (const lot of lots)
+    if ((isMaterial(lot) || lot.type === 'whey') && usable(lot, now)) {
+      const each = unitPrice(lot);
+      if (each) addMoney(value, each.currency, each.price * (lot.available ?? 0));
+    }
+  return value;
+}
+
+/** What went into a batch cost: each input's share of what its delivery cost. */
+export function batchCost(
+  data: { lots: Lot[]; edges: { input_lot_id: string; output_lot_id: string; quantity?: number }[] },
+  batchId: string,
+): Money {
+  const cost: Money = {};
+  for (const edge of data.edges.filter((e) => e.output_lot_id === batchId)) {
+    const input = data.lots.find((l) => l.id === edge.input_lot_id);
+    const each = input && unitPrice(input);
+    if (each) addMoney(cost, each.currency, each.price * Number(edge.quantity ?? 0));
+  }
+  return cost;
 }
 
 /**
@@ -172,4 +300,11 @@ export function labelLots(payload: Record<string, unknown>): { lot_id: string; q
       ? [{ lot_id: row.lot_id, quantity }]
       : [];
   });
+}
+
+/** A delivery's inspection decision, saved on the receipt: rejected ones never enter stock. Whey has its own review. */
+export function receiptState(payload: Record<string, unknown>) {
+  const facts = payload.facts && typeof payload.facts === 'object' ? (payload.facts as Record<string, unknown>) : {};
+  if (payload.type === 'whey') return 'received';
+  return facts.decision === 'rejected' ? 'rejected' : facts.decision === 'accepted' ? 'accepted' : 'received';
 }

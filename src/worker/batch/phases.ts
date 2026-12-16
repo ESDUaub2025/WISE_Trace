@@ -183,3 +183,29 @@ export function batchTotals(data: Snapshot, lot: Lot) {
   };
 }
 const round = (value: number) => Math.round(value * 100) / 100;
+
+/** The day in Lebanon a moment falls on ("2026-12-16"): daily jobs count by the local day, not the last 24 hours. */
+export const localDay = (value: string | number | Date) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Beirut' }).format(new Date(value));
+
+/** Daily jobs (Dec 2026): knead once a day while fermenting, take the drying temperature once a day while drying. */
+export const dailyChecks: Record<string, string> = { fermentation: 'kneading', drying: 'drying_temperature' };
+
+/** Whether a check was recorded today. */
+export const doneToday = (state: CheckState, now = Date.now()) =>
+  state.records.some((r) => localDay(String(r.observed_at)) === localDay(now));
+
+/** The daily jobs not done yet today, one per batch under way that is fermenting or drying. */
+export function dueToday(data: Snapshot, now = Date.now()) {
+  const due: { lot: Lot; checkpoint: Checkpoint; phase: Phase }[] = [];
+  for (const lot of data.lots) {
+    if (lot.type !== 'batch' || !['draft', 'in_production'].includes(lot.state) || lot.facts.abandoned) continue;
+    const key = dailyChecks[lot.stage ?? ''];
+    const config = lotConfig(data, lot);
+    const checkpoint = config.definition.checkpoints.find((c) => c.key === key && c.stage === lot.stage);
+    if (!checkpoint || doneToday(checkState(data, lot, checkpoint), now)) continue;
+    const phases = batchPhases(config);
+    due.push({ lot, checkpoint, phase: phases[phaseOf(phases, lot.stage)] });
+  }
+  return due.sort((a, b) => a.lot.observed_at.localeCompare(b.lot.observed_at));
+}

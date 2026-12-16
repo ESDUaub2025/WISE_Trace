@@ -1,6 +1,7 @@
 import type { Snapshot } from '../lib/data';
 import type { Lot } from '../lib/domain';
 import { stageProgress } from '../lib/schedules';
+import { isExpired } from '../lib/materials';
 import { nextForBatch, type Job } from '../simple/jobs';
 import type { WorkerWord } from './copy';
 
@@ -64,9 +65,12 @@ export function lotStatus(data: Snapshot, lot: Lot, arabic: boolean, w: (key: Wo
         : label;
     }
   }
-  // Materials and ingredients are never decided on: they are simply in stock or used up.
-  if (['ingredient', 'packaging_material'].includes(lot.type))
+  // Materials and ingredients are decided on when they arrive: after that they are in stock, past their date or used up.
+  if (['ingredient', 'packaging_material'].includes(lot.type)) {
+    if (lot.state === 'rejected') return w('rejected');
+    if ((lot.available ?? 0) > 0 && isExpired(lot)) return w('expired');
     return w((lot.available ?? 0) > 0 ? 'inStock' : 'usedUp');
+  }
   if (lot.type === 'batch' && lot.facts.abandoned) return w('stopped');
   if (lot.type === 'whey' && lot.state !== 'closed') {
     if ((lot.available ?? 0) <= 0 && lot.state === 'accepted') return w('usedUp');

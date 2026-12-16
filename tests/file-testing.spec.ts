@@ -114,12 +114,29 @@ async function startBatch(page: Page, whey = '40', hygiene: 'all' | 'none' | num
   await expect(page).toHaveURL(/#\/batch\/(?!new)[\w-]+$/);
 }
 
-/** Records materials from the usual list on the prepare page: tap the item, type how much arrived, save. */
-async function addMaterial(page: Page, item: string | RegExp, amount: string, returning = false) {
+/**
+ * Receives a delivery into the inventory from the usual list: tap the item, how much, the supplier (added the first
+ * time), the expiry date and price, the inspection, then accept. Starts on the receive-items page.
+ */
+async function addMaterial(
+  page: Page,
+  item: string | RegExp,
+  amount: string,
+  { expiry = '2027-12-31', price = '10', supplier = 'Village shop' } = {},
+) {
   await page.getByRole('button', { name: item }).click();
   await page.getByLabel('How much arrived?').fill(amount);
-  await page.getByRole('button', { name: returning ? 'Save and return to the job' : 'Save', exact: true }).click();
-  if (!returning) await expect(page.getByRole('status').filter({ hasText: 'added.' })).toBeVisible();
+  const known = page.locator('.r-suppliers').getByRole('button', { name: supplier, exact: true });
+  if (await known.count()) await known.click();
+  else {
+    await page.locator('.r-suppliers').getByRole('button', { name: 'New supplier' }).click();
+    await page.getByLabel('Supplier name').fill(supplier);
+  }
+  if (expiry) await page.locator('.m-form input[type=date]').fill(expiry);
+  await page.getByLabel('Price paid for all of it').fill(price);
+  await page.locator('.m-group').filter({ hasText: 'Check it before' }).getByRole('button', { name: 'All OK' }).click();
+  await page.getByRole('button', { name: 'Accept and add to stock' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'added.' })).toBeVisible();
 }
 
 /** Presses a page's finishing button, confirming an early or incomplete finish when asked, until the step is done. */
@@ -240,22 +257,26 @@ test('a batch goes from whey to packed pouches on its four stage pages', async (
   await finishPage(page, 'Move to Pack');
   await expect(page).toHaveURL(/\/pack$/);
   await finishPage(page, 'Ground and sieved');
-  // Pack: no pouches yet, so add them and come straight back.
-  await page.getByRole('button', { name: 'Add materials', exact: true }).click();
-  await addMaterial(page, /^Bags/, '100', true);
-  await expect(page).toHaveURL(new RegExp(`#/batch/${batch.id}`));
-  // A usual item is saved under its key and English name, whatever the phone's language.
-  expect(actions(backend, 'receipt').at(-1)!.payload).toMatchObject({
+  // Pack: no pouches in stock. Production only uses stock, so the tip leads to Stock to receive them first.
+  await expect(page.locator('.b-tip')).toContainText('No empty pouches or jars in stock. Add it in Stock first.');
+  await page.locator('.b-tip').getByRole('button', { name: 'Go to Stock' }).click();
+  await expect(page).toHaveURL(/#\/stock$/);
+  await page.getByRole('button', { name: 'Receive items' }).click();
+  await addMaterial(page, /^Bags/, '100', { expiry: '' });
+  // A usual item is saved under its key and English name, whatever the phone's language, with its delivery.
+  const bags = actions(backend, 'receipt').at(-1)!;
+  expect(bags.payload).toMatchObject({
     type: 'packaging_material',
     unit: 'unit',
-    facts: { item: 'bags', name: 'Bags', container: true },
+    supplier_id: expect.any(String),
+    facts: { item: 'bags', name: 'Bags', container: true, price_total: 10, currency: 'USD', decision: 'accepted' },
   });
-  // Every jar takes one shared label: none are recorded yet, so they are added from here too.
-  await page.getByRole('button', { name: 'Record Labels' }).click();
-  await expect(page.getByRole('button', { name: /^Labels/ })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByLabel('How much arrived?').fill('12');
-  await page.getByRole('button', { name: 'Save and return to the job' }).click();
-  await expect(page).toHaveURL(new RegExp(`#/batch/${batch.id}`));
+  expect(backend.records().some((r) => r.id !== bags.id && JSON.stringify(r.value).includes('Village shop'))).toBe(
+    true,
+  );
+  // Every jar takes one shared label: none are in stock yet, so they are received too.
+  await addMaterial(page, /^Labels/, '12', { expiry: '' });
+  await page.goto('/wise-trace-test/#/batch/' + batch.id);
   await expect(page.locator('.b-labels')).toContainText('One label for each jar · 12 in stock');
   await page.getByRole('radio', { name: 'Kraft', exact: true }).click();
   await page.getByRole('radio', { name: '500 g', exact: true }).click();
@@ -279,10 +300,11 @@ test('a batch goes from whey to packed pouches on its four stage pages', async (
   // Packing can take more than one session, even once the first jars are in stock; 2 labels are not enough for 4.
   await page.getByRole('textbox', { name: /^How many pouches/ }).fill('4');
   await expect(page.locator('.b-missing')).toContainText('Needs 4 · only 2 in stock');
+  await expect(page.locator('.b-missing')).toContainText('Add it in Stock first.');
   await expect(page.getByRole('button', { name: 'Pack 4' })).toBeDisabled();
-  await page.getByRole('button', { name: 'Record Labels' }).click();
-  await page.getByLabel('How much arrived?').fill('50');
-  await page.getByRole('button', { name: 'Save and return to the job' }).click();
+  await page.goto('/wise-trace-test/#/prepare?section=materials');
+  await addMaterial(page, /^Labels/, '50', { expiry: '' });
+  await page.goto('/wise-trace-test/#/batch/' + batch.id);
   await page.getByRole('textbox', { name: /^How many pouches/ }).fill('4');
   await page.getByRole('button', { name: 'Pack 4' }).click();
   await expect(page.locator('.b-inputs li')).toHaveCount(2);
@@ -571,7 +593,7 @@ test('whey outside the limits waits for a decision, and is used only with a reas
   await page.locator('.w-nav').getByRole('button', { name: 'Today', exact: true }).click();
   await expect(page.locator('.w-hero')).toContainText('Decide on this whey');
   await page.goto('/wise-trace-test/#/batch/new');
-  await expect(page.getByText('No whey is ready to use. Record a delivery first.')).toBeVisible();
+  await expect(page.locator('.b-tip')).toContainText('No whey is ready to use. Add it in Stock first.');
   await page.goto('/wise-trace-test/#/today');
   await page.locator('.w-hero .w-primary').click();
   await expect(page).toHaveURL(/#\/whey\//);
@@ -587,7 +609,7 @@ test('whey outside the limits waits for a decision, and is used only with a reas
   await expect(page.getByText('A problem needs review')).toBeVisible();
 });
 
-test('fermentation shows its day, whey can be added along the way, and finishing early asks first', async ({
+test('fermentation shows its day and the daily kneading, nothing is added along the way, and finishing early asks first', async ({
   page,
   context,
 }) => {
@@ -602,24 +624,38 @@ test('fermentation shows its day, whey can be added along the way, and finishing
   await startBatch(page);
   await finishPage(page, 'Move to Ferment');
   await expect(page.locator('.b-phase-head')).toContainText('Day 1 of ~7');
-  await expect(page.locator('.b-due')).toHaveText('Due now');
+  // Kneading is today's job until it is done: on the batch, on Today and as a count on the Today tab.
+  const kneading = page.locator('.b-card').filter({ hasText: 'Daily kneading' });
+  await expect(kneading.locator('.b-today')).toHaveText('Not done yet today');
+  await expect(kneading).toHaveClass(/b-card-due/);
+  const batch = actions(backend, 'batch')[0];
+  await page.goto('/wise-trace-test/#/today');
+  await expect(page.locator('.w-due')).toContainText('Knead the batch');
+  await expect(page.locator('.w-nav-count')).toHaveText('1');
+  await page.locator('.w-due-row').click();
+  await expect(page).toHaveURL(new RegExp(`#/batch/${batch.id}/ferment$`));
   await page.getByRole('button', { name: 'Done today' }).click();
   await expect(page.locator('.b-log li')).toHaveCount(1);
-  // Today: the batch shows where it is; finishing fermentation is not pushed as the next job.
+  await expect(kneading.locator('.b-today')).toHaveText('Done today');
+  // Today: the batch shows where it is; finishing fermentation is not pushed as the next job, and kneading is done.
   await page.goto('/wise-trace-test/#/today');
   await expect(page.locator('.w-section').filter({ hasText: 'Batches under way' })).toContainText(
     'Ferment · Day 1 of ~7',
   );
   await expect(page.locator('.w-hero')).not.toContainText('Finish this step');
-  // Whey can be added while it ferments, and the job returns to the batch.
-  const batch = actions(backend, 'batch')[0];
+  await expect(page.locator('.w-due')).toHaveCount(0);
+  await expect(page.locator('.w-nav-count')).toHaveCount(0);
+  // pH and temperature can be noted any time while it ferments, with no limits yet.
   await page.goto('/wise-trace-test/#/batch/' + batch.id);
-  await page.getByRole('button', { name: 'Add whey or ingredients' }).click();
-  await page.locator('.s-step-foot .s-primary').click();
-  await page.locator('.s-step input[inputmode="decimal"]').fill('10');
-  await page.getByRole('button', { name: 'Add to this batch' }).click();
-  await expect(page.getByRole('heading', { name: 'Added to the batch' })).toBeVisible();
-  expect(actions(backend, 'allocation').map((a) => a.payload.quantity)).toEqual([10]);
+  const ph = page.locator('.b-card').filter({ hasText: 'Fermentation pH' });
+  await ph.locator('input').fill('4.2');
+  await ph.getByRole('button', { name: 'Save reading' }).click();
+  await expect(ph.locator('.b-log li')).toContainText('4.2');
+  // Nothing is added to a batch under way: the button is gone, and an old link opens the batch.
+  await expect(page.getByRole('button', { name: 'Add whey or ingredients' })).toHaveCount(0);
+  await page.goto(`/wise-trace-test/#/task/add/${batch.id}`);
+  await expect(page).toHaveURL(new RegExp(`#/batch/${batch.id}`));
+  expect(actions(backend, 'allocation')).toHaveLength(0);
   // Day 2: finishing is possible, but asks first and is not the main button.
   await page.clock.setFixedTime(new Date(start.getTime() + 30 * 3600000));
   await page.goto('/wise-trace-test/#/batch/' + batch.id);
@@ -762,33 +798,58 @@ test('jars from a batch with an open problem wait for review, and enter stock on
   ).toBeVisible();
 });
 
-test('usual materials are one tap to record, show on Stock, go into a batch, and can be counted again', async ({
+test('materials are received into stock with supplier, expiry, price and a check, and production only uses them', async ({
   page,
   context,
 }) => {
-  test.setTimeout(120000);
+  test.setTimeout(150000);
   const backend = service();
   await backend.connect(context);
   await signIn(page, 'alice');
   await addSupplier(page);
   await receive(page);
-  await page.goto('/wise-trace-test/#/prepare?section=materials');
-  await addMaterial(page, /^Bulgur/, '25');
-  await addMaterial(page, /^Labels/, '200');
+  await page.goto('/wise-trace-test/#/stock');
+  await page.getByRole('button', { name: 'Receive items' }).click();
+  await expect(page).toHaveURL(/#\/prepare\?section=materials/);
+  await addMaterial(page, /^Bulgur/, '25', { price: '30' });
+  await addMaterial(page, /^Labels/, '200', { expiry: '', price: '8' });
   await expect(page.getByRole('button', { name: /^Bulgur/ })).toContainText('25 kg in stock');
+  expect(actions(backend, 'receipt').at(-2)!.payload).toMatchObject({
+    type: 'ingredient',
+    facts: { expiry_date: '2027-12-31', price_total: 30, currency: 'USD', decision: 'accepted' },
+  });
   // Something not in the list joins it.
   await page.getByRole('button', { name: /^Something else/ }).click();
   await page.getByLabel('What is it called?').fill('Lids');
   await page.getByRole('button', { name: /^Other packing item/ }).click();
   await page.getByLabel('How much arrived?').fill('50');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('.r-suppliers').getByRole('button', { name: 'Village shop', exact: true }).click();
+  await page.getByLabel('Price paid for all of it').fill('5');
+  await page.locator('.m-group').filter({ hasText: 'Check it before' }).getByRole('button', { name: 'All OK' }).click();
+  await page.getByRole('button', { name: 'Accept and add to stock' }).click();
   await expect(page.getByRole('button', { name: /^Lids/ })).toContainText('50 pieces in stock');
   expect(actions(backend, 'receipt').at(-1)!.payload).toMatchObject({
     type: 'packaging_material',
     facts: { name: 'Lids', container: false },
   });
-  // A new batch lists the usual ingredients; salt is not in stock, so it is recorded from there and comes back.
+  // A delivery that fails its check is recorded with why, and never reaches stock.
+  await page.getByRole('button', { name: /^Bulgur/ }).click();
+  await page.getByLabel('How much arrived?').fill('10');
+  await page.locator('.m-form input[type=date]').fill('2027-06-30');
+  await page.getByLabel('Price paid for all of it').fill('12');
+  const checks = page.locator('.m-group').filter({ hasText: 'Check it before' }).locator('input[type=checkbox]');
+  await checks.nth(0).check();
+  await expect(page.getByRole('button', { name: 'Reject this delivery' })).toBeDisabled();
+  await page.getByLabel('What was wrong with it?').fill('Wet sacks');
+  await page.getByRole('button', { name: 'Reject this delivery' }).click();
+  await expect(page.getByRole('status')).toContainText('Rejected: 10 kg Bulgur');
+  await expect(page.getByRole('button', { name: /^Bulgur/ })).toContainText('25 kg in stock');
+  expect(actions(backend, 'receipt').at(-1)!.payload).toMatchObject({
+    facts: { decision: 'rejected', decision_reason: 'Wet sacks' },
+  });
+  // A new batch lists the usual ingredients; salt is not in stock, so it points to Stock and comes back.
   await page.goto('/wise-trace-test/#/batch/new');
+  await expect(page.locator('.b-ratio')).toHaveCount(0);
   // Hygiene ticks stay through a reload and a trip away from the page, until the batch is started.
   const boxes = page.locator('.b-ticks input[type=checkbox]');
   await boxes.nth(0).check();
@@ -797,24 +858,29 @@ test('usual materials are one tap to record, show on Stock, go into a batch, and
   await expect(boxes.nth(0)).toBeChecked();
   await expect(boxes.nth(1)).toBeChecked();
   await expect(boxes.nth(2)).not.toBeChecked();
-  await page.getByRole('button', { name: 'Record Salt' }).click();
-  await expect(page.getByRole('button', { name: /^Salt/ })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByLabel('How much arrived?').fill('3');
-  await page.getByRole('button', { name: 'Save and return to the job' }).click();
-  await expect(page).toHaveURL(/#\/batch\/new/);
+  const salt = page.locator('.b-missing').filter({ hasText: 'Salt' });
+  await expect(salt.locator('.b-missing-tip')).toContainText('Add it in Stock first.');
+  await salt.getByRole('button', { name: 'Go to Stock' }).click();
+  await expect(page).toHaveURL(/#\/stock/);
+  await page.getByRole('button', { name: 'Receive items' }).click();
+  await addMaterial(page, /^Salt/, '3', { price: '2' });
+  await page.goto('/wise-trace-test/#/batch/new');
   await expect(boxes.nth(0)).toBeChecked();
   await expect(boxes.nth(1)).toBeChecked();
   await page.getByRole('button', { name: 'All OK', exact: true }).click();
   await page.getByRole('textbox', { name: /^Whey/ }).first().fill('40');
   await page.getByRole('textbox', { name: /^Bulgur/ }).fill('10');
   await page.getByRole('textbox', { name: /^Salt/ }).fill('1');
+  await expect(page.locator('.b-ratio')).toContainText('4 : 1');
   await page.getByRole('button', { name: 'Start batch' }).click();
   await expect(page).toHaveURL(/#\/batch\/(?!new)[\w-]+$/);
   expect(actions(backend, 'batch')[0].payload.allocations).toHaveLength(3);
+  // The batch shows what its bulgur and salt cost.
+  await expect(page.locator('.b-cost')).toContainText('$12.67');
   // The next batch starts its hygiene check afresh.
   await page.goto('/wise-trace-test/#/batch/new');
   await expect(page.locator('.b-ticks input[type=checkbox]:checked')).toHaveCount(0);
-  // Stock shows what is left of each, and counting again lowers it from the oldest delivery.
+  // Stock shows what is left of each, what was spent and what the stock is worth.
   await page.goto('/wise-trace-test/#/stock');
   await expect(
     page.locator('#stock-ingredients .m-row').filter({ hasText: 'Bulgur' }).locator('.m-row-amount b'),
@@ -822,6 +888,10 @@ test('usual materials are one tap to record, show on Stock, go into a batch, and
   await expect(
     page.locator('#stock-ingredients .m-row').filter({ hasText: 'Salt' }).locator('.m-row-amount b'),
   ).toHaveText('2');
+  const purchases = page.locator('#stock-purchases');
+  await expect(purchases.locator('.m-money dd').first()).toContainText('$45');
+  await expect(purchases.locator('.m-purchase-rejected')).toHaveCount(1);
+  // Counting again lowers it from the oldest delivery.
   const labels = page.locator('#stock-packing .m-row').filter({ hasText: 'Labels' });
   await labels.getByRole('button', { name: 'Count again: Labels' }).click();
   await labels.getByLabel('How much is there now?').fill('180');
@@ -835,4 +905,27 @@ test('usual materials are one tap to record, show on Stock, go into a batch, and
   });
   // Labels are never offered as what jars are packed in.
   await expect(page.locator('#stock-packing .m-row').filter({ hasText: 'Empty jars' })).toContainText('None in stock');
+});
+
+test('an item past its use-by date is not used and can be thrown away', async ({ page, context }) => {
+  const backend = service();
+  await backend.connect(context);
+  await signIn(page, 'alice');
+  await page.clock.setFixedTime(new Date('2026-12-10T08:00:00+02:00'));
+  await page.goto('/wise-trace-test/#/prepare?section=materials');
+  await page.reload();
+  await addMaterial(page, /^Salt/, '2', { expiry: '2026-12-12', price: '1' });
+  await page.goto('/wise-trace-test/#/stock');
+  const salt = page.locator('#stock-ingredients .m-row').filter({ hasText: 'Salt' });
+  await expect(salt.locator('.m-expiry')).toContainText('Use by');
+  await page.clock.setFixedTime(new Date('2026-12-14T08:00:00+02:00'));
+  await page.reload();
+  await expect(salt).toContainText('Past use-by');
+  await salt.getByRole('button', { name: 'Throw it away' }).click();
+  await expect(salt.locator('.m-expired')).toHaveCount(0);
+  expect(actions(backend, 'material_disposition').at(-1)!.payload).toMatchObject({
+    kind: 'disposed',
+    quantity: 2,
+    close_lot: true,
+  });
 });

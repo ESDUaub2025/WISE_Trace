@@ -95,8 +95,8 @@ export const demoConfig: Config = {
         // Lebanese practice: about 6-9 days with daily kneading (see docs/WORKER_REVAMP.md, sources).
         expected_hours: 168,
         instructions: {
-          en: 'Keep the mix covered in a clean container. Knead it once a day and record it. If your procedure adds more whey during these days, use "Add whey or ingredients".',
-          ar: 'أبقِ الخليط مغطى في وعاء نظيف. اعجنه مرة في اليوم وسجّل ذلك. إذا كان الإجراء يضيف مصلاً خلال هذه الأيام، استخدم "إضافة مصل أو مكونات".',
+          en: 'Keep the mix covered in a clean container. Knead it once a day and record it, with the pH and temperature when you measure them.',
+          ar: 'أبقِ الخليط مغطى في وعاء نظيف. اعجنه مرة في اليوم وسجّل ذلك، مع درجة الحموضة والحرارة عندما تقيسهما.',
         },
       },
       {
@@ -149,6 +149,20 @@ export const demoConfig: Config = {
         required: true,
       },
       {
+        // How the whey was made ready before mixing (Dec 2026 checklist). Recorded once; never blocks.
+        key: 'whey_preparation',
+        stage: 'mixing',
+        label: { en: 'Whey preparation', ar: 'تحضير المصل' },
+        response_type: 'choice',
+        options: [
+          { key: 'filtered', label: { en: 'Filtered through a cloth or sieve', ar: 'مُصفّى بقماشة أو مصفاة' } },
+          { key: 'settled', label: { en: 'Left to settle, clear whey used', ar: 'تُرك ليرسب واستُعمل المصل الصافي' } },
+          { key: 'as_is', label: { en: 'Used as it arrived', ar: 'استُعمل كما وصل' } },
+        ],
+        required: false,
+        severity: 'minor',
+      },
+      {
         // Optional and repeating: it guides the daily work and leaves a record, but never blocks the next step.
         key: 'kneading',
         stage: 'fermentation',
@@ -156,6 +170,42 @@ export const demoConfig: Config = {
         response_type: 'boolean',
         required: false,
         interval_hours: 24,
+        severity: 'minor',
+      },
+      {
+        // Readings taken whenever someone measures them. No limits until the procedure gives them (Dec 2026).
+        key: 'fermentation_ph',
+        stage: 'fermentation',
+        label: { en: 'Fermentation pH', ar: 'حموضة التخمير (pH)' },
+        unit: 'pH',
+        min_plausible: 0,
+        max_plausible: 14,
+        log: true,
+        required: false,
+        severity: 'minor',
+      },
+      {
+        key: 'fermentation_temperature',
+        stage: 'fermentation',
+        label: { en: 'Fermentation temperature', ar: 'حرارة التخمير' },
+        unit: '°C',
+        min_plausible: -10,
+        max_plausible: 60,
+        log: true,
+        required: false,
+        severity: 'minor',
+      },
+      {
+        key: 'drying_method',
+        stage: 'drying',
+        label: { en: 'Drying method', ar: 'طريقة التجفيف' },
+        response_type: 'choice',
+        options: [
+          { key: 'sun', label: { en: 'In the sun', ar: 'تحت الشمس' } },
+          { key: 'shade', label: { en: 'In the shade, with air flow', ar: 'في الظل مع تهوية' } },
+          { key: 'dryer', label: { en: 'In a dryer or oven', ar: 'في مجفف أو فرن' } },
+        ],
+        required: false,
         severity: 'minor',
       },
       {
@@ -172,6 +222,17 @@ export const demoConfig: Config = {
         max_plausible: 150,
         interval_hours: 12,
         severity: 'major',
+      },
+      {
+        // Before grinding: how dry the kishk ended up. A moisture meter reading, or water activity if measured.
+        key: 'final_moisture',
+        stage: 'grinding',
+        label: { en: 'Final moisture', ar: 'الرطوبة النهائية' },
+        unit: '%',
+        min_plausible: 0,
+        max_plausible: 100,
+        required: false,
+        severity: 'minor',
       },
     ],
   },

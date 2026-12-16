@@ -109,7 +109,11 @@ export function StockPage({ data, identity, refresh, focus }: BatchProps & { foc
                     {w('wentOut')
                       .replace('{{count}}', String(-Number(m.quantity)))
                       .replace('{{why}}', why)}
-                    <small>{batch ? name(batch) : name(lot)}</small>
+                    <small>
+                      {[batch ? name(batch) : name(lot), typeof m.destination === 'string' ? m.destination : '']
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </small>
                   </span>
                   <b>{dateText(String(m.observed_at), arabic, true)}</b>
                 </li>
@@ -268,6 +272,9 @@ function JarsOut({
   const { w } = useWorkerText();
   const left = lot.available ?? 0;
   const [count, setCount] = useState<number | undefined>(1);
+  // Where sold or given jars went (a shop, a customer, a market), when someone wants to note it.
+  const [destination, setDestination] = useState('');
+  const outward = why === 'sold' || why === 'given';
   const { busy, error, run } = useRun();
   const valid = count !== undefined && Number.isInteger(count) && count > 0 && count <= left;
   const set = (value: number) => setCount(Math.min(left, Math.max(1, value)));
@@ -280,6 +287,7 @@ function JarsOut({
           quantity: -count!,
           unit: 'unit',
           reason: w(`out_${why}` as WorkerWord),
+          ...(outward && destination.trim() ? { destination: destination.trim() } : {}),
         }),
       ),
     );
@@ -326,6 +334,18 @@ function JarsOut({
           </button>
         )}
       </div>
+      {outward && (
+        <label className="w-field">
+          {w('outDestination')}
+          <input
+            value={destination}
+            onChange={(e) => setDestination(e.target.value)}
+            maxLength={120}
+            autoComplete="off"
+            dir="auto"
+          />
+        </label>
+      )}
       {error && (
         <p className="w-error" role="alert">
           {error}

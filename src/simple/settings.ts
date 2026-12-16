@@ -55,7 +55,7 @@ export const questionKeys = {
     'odour',
     'labneh_lot',
   ],
-  pack: ['package_type', 'size_kg', 'package_count', 'storage_location'],
+  pack: ['package_type', 'size_kg', 'package_count', 'storage_location', 'storage_conditions'],
   sell: ['transaction_type', 'quantity', 'unit_price', 'currency', 'usd_rate', 'customer_category'],
 } as const;
 
@@ -335,6 +335,19 @@ export const defaultSettings: Settings = settingsSchema.parse({
         input: 'text',
         memory: 'last_time',
         default: 'Dry store',
+        required: true,
+      },
+      {
+        key: 'storage_conditions',
+        label: { en: 'Stored how?', ar: 'كيف يُخزَّن؟' },
+        input: 'choice',
+        options: [
+          option('cool_dry', 'Cool and dry', 'بارد وجاف'),
+          option('room', 'Room temperature, dry', 'حرارة الغرفة، جاف'),
+          option('fridge', 'In the fridge', 'في البراد'),
+        ],
+        memory: 'last_time',
+        default: 'cool_dry',
         required: true,
       },
     ],

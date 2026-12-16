@@ -35,7 +35,9 @@ export interface Checkpoint {
   label: { en: string; ar: string };
   stage: string;
   required: boolean;
-  response_type?: 'boolean' | 'number';
+  response_type?: 'boolean' | 'number' | 'choice';
+  /** The answers of a choice check, such as the drying method. */
+  options?: { key: string; label: { en: string; ar: string } }[];
   required_photo?: boolean;
   responsible_role?: Role;
   checklist_items?: { key: string; label: { en: string; ar: string } }[];
@@ -45,6 +47,8 @@ export interface Checkpoint {
   min_plausible?: number;
   max_plausible?: number;
   interval_hours?: number;
+  /** A reading that can be recorded any number of times, with no schedule (fermentation pH and temperature). */
+  log?: boolean;
   offset_hours?: number;
   severity?: string;
   help_module_key?: string;

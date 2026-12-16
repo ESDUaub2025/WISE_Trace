@@ -19,7 +19,7 @@ import {
 import type { Row, Snapshot } from '../lib/data';
 import type { Checkpoint, Lot } from '../lib/domain';
 import { lotConfig, stageProgress } from '../lib/schedules';
-import { isMaterial, materialName } from '../lib/materials';
+import { isExpired, isMaterial, materialName } from '../lib/materials';
 import { madeAt } from '../simple/names';
 import { useNames, useSimple } from '../simple/context';
 import { batchPhases, openProblems, phaseOf, type Phase } from './batch/phases';
@@ -168,6 +168,8 @@ export function statusOf(
       text: `${w('inStock')} · ${w('jarsUnit').replace('{{count}}', String(left))}`,
     };
   }
+  if (lot.state === 'rejected') return { tone: 'bad', Icon: Ban, text: plain };
+  if ((lot.available ?? 0) > 0 && isExpired(lot, now)) return { tone: 'bad', Icon: TriangleAlert, text: plain };
   return (lot.available ?? 0) > 0
     ? { tone: 'ok', Icon: CircleCheck, text: plain }
     : { tone: 'idle', Icon: Package, text: plain };

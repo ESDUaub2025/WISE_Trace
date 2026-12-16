@@ -97,10 +97,43 @@ describe('shared testing workflow consistency', () => {
     expect(
       validateTestAction(
         [receipt, accepted],
-        event('allocation', { input_lot_id: 'whey', quantity: 1, unit: 'L' }),
+        event('batch', { allocations: [{ input_lot_id: 'whey', quantity: 1, unit: 'L' }] }),
         now,
       ),
     ).toBe('allocationUnitMismatch');
+  });
+  it('adds nothing to a batch once it has started (Dec 2026)', () => {
+    expect(
+      validateTestAction(
+        [receipt, accepted, batch],
+        event('allocation', { input_lot_id: 'whey', output_lot_id: 'batch', quantity: 1, unit: 'kg' }),
+        now,
+      ),
+    ).toBe('noAddingDuringProduction');
+  });
+  it('starts a batch only with ingredients accepted on inspection and still in date', () => {
+    const bulgur = (id: string, facts: Record<string, unknown>) =>
+      event('receipt', { type: 'ingredient', quantity: 20, unit: 'kg', facts: { item: 'bulgur', ...facts } }, id);
+    const start = (id: string) =>
+      event('batch', {
+        allocations: [
+          { input_lot_id: 'whey', quantity: 40, unit: 'kg' },
+          { input_lot_id: id, quantity: 5, unit: 'kg' },
+        ],
+      });
+    const history = [
+      receipt,
+      accepted,
+      bulgur('good', { decision: 'accepted', expiry_date: '2027-06-30' }),
+      bulgur('refused', { decision: 'rejected', decision_reason: 'Mould' }),
+      bulgur('old', { decision: 'accepted', expiry_date: '2026-11-14' }),
+      bulgur('legacy', {}),
+    ];
+    expect(validateTestAction(history, start('good'), now)).toBeUndefined();
+    expect(validateTestAction(history, start('refused'), now)).toBe('materialNotAccepted');
+    expect(validateTestAction(history, start('old'), now)).toBe('materialExpired');
+    // Recorded before deliveries were inspected: still usable.
+    expect(validateTestAction(history, start('legacy'), now)).toBeUndefined();
   });
   it('accepts whey outside the limits or with a missing reading only with a written justification', () => {
     const outside = [{ ...receipt, payload: { ...receipt.payload, facts: { ph: 7, reception_temperature: 4 } } }];
