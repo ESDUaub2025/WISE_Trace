@@ -52,6 +52,46 @@ function openDatabase_() {
   return { file, state };
 }
 
+// What a jar's QR sticker shows: the label of the packing it came from, its dates and whether it may be eaten.
+// Never names, quantities or anything else in the workspace.
+function publicJar_(state, token) {
+  if (typeof token !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/.test(token)) return { status: 'unavailable' };
+  const actions = state.records
+    .filter(function (record) {
+      return record.value && record.value.kind === 'wise-action' && record.value.envelope;
+    })
+    .map(function (record) {
+      return record.value.envelope;
+    });
+  const pack = actions.find(function (action) {
+    return action.id === token && action.action === 'packaging';
+  });
+  if (!pack) return { status: 'unavailable' };
+  const p = pack.payload || {};
+  const batch = actions.find(function (action) {
+    return action.id === p.batch_id && action.action === 'batch';
+  });
+  // The latest review decides: released jars are available, rejected ones are recalled, others are not yet out.
+  let outcome = '';
+  actions.forEach(function (action) {
+    if (action.action === 'testing_review' && action.payload && action.payload.lot_id === token)
+      outcome = String(action.payload.outcome);
+  });
+  const label = p.label || {};
+  return {
+    status: outcome === 'released' ? 'available' : outcome === 'rejected' ? 'recall' : 'unavailable',
+    product: label.product,
+    ingredients: label.ingredients,
+    allergens: label.allergens,
+    storage_advice: label.storage_advice,
+    cooperative: 'Testing workspace',
+    lot: 'PK-' + token.slice(0, 6).toUpperCase(),
+    best_before: p.best_before,
+    package_size_kg: p.size_kg,
+    production_date: batch ? String(batch.observed_at).slice(0, 10) : '',
+  };
+}
+
 function doGet() {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return json_({ ok: false, error: 'busy_retry_later' });
@@ -72,8 +112,18 @@ function doPost(event) {
     const input = JSON.parse(body);
     if (!input || typeof input !== 'object' || Array.isArray(input) || input.mode !== OPEN_TEST_MODE)
       return json_({ ok: false, error: 'invalid_request' });
-    if (['login', 'read', 'upsert', 'delete'].indexOf(input.action) === -1)
+    if (['login', 'read', 'upsert', 'delete', 'public'].indexOf(input.action) === -1)
       return json_({ ok: false, error: 'unknown_action' });
+    // A jar's QR sticker: anyone who scans it sees that one packing's label, without signing in.
+    if (input.action === 'public') {
+      const reader = LockService.getScriptLock();
+      if (!reader.tryLock(10000)) return json_({ ok: false, error: 'busy_retry_later' });
+      try {
+        return json_({ ok: true, data: publicJar_(openDatabase_().state, input.token) });
+      } finally {
+        reader.releaseLock();
+      }
+    }
     const username =
       typeof input.username === 'string'
         ? input.username.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ')
