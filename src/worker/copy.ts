@@ -345,6 +345,24 @@ const en = {
   pieces: 'pieces',
   itemAdded: '{{value}} added.',
   materialsNote: 'Everything you need to make, pack and label the kishk.',
+  labelsPerJar: 'One label for each jar · {{have}} in stock',
+  labelsTaken: 'Uses {{count}} · {{left}} left after packing',
+  labelsShort: 'Needs {{count}} · only {{have}} in stock',
+  stickers: 'QR stickers',
+  stickersTitle: 'QR stickers for these jars',
+  stickersNote:
+    'One sticker on each jar, on top of the shared label. It shows which batch the jar is from, and scanning it opens the jar’s details.',
+  stickerAlt: 'Sticker for jars {{code}}',
+  stickerFailed: 'The sticker could not be drawn. Reload the page and try again.',
+  jarId: 'Jar ID',
+  stickerSize: 'Sticker size',
+  stickerCount: 'How many stickers?',
+  stickerCountRange: 'Enter a whole number from 1 to {{most}}.',
+  printStickers: 'Print {{count}} stickers',
+  saveSticker: 'Save the sticker picture',
+  saveStickerNote:
+    'Printing uses the phone or computer’s printer. For a sticker printer with its own app, save the picture, open it in that app and print one for each jar.',
+  bestBeforeLabel: 'Best before',
 } as const;
 
 const ar: Record<keyof typeof en, string> = {
@@ -683,6 +701,23 @@ const ar: Record<keyof typeof en, string> = {
   pieces: 'قطع',
   itemAdded: 'أُضيف {{value}}.',
   materialsNote: 'كل ما تحتاجه لصنع الكشك وتعبئته ووضع الملصقات عليه.',
+  labelsPerJar: 'ملصق واحد لكل عبوة · في المخزون {{have}}',
+  labelsTaken: 'يستعمل {{count}} · يبقى {{left}} بعد التعبئة',
+  labelsShort: 'يلزم {{count}} · في المخزون {{have}} فقط',
+  stickers: 'ملصقات QR',
+  stickersTitle: 'ملصقات QR لهذه العبوات',
+  stickersNote: 'ملصق على كل عبوة، فوق الملصق الموحّد. يبيّن من أي دفعة هي العبوة، ومسحه يفتح تفاصيلها.',
+  stickerAlt: 'ملصق العبوات {{code}}',
+  stickerFailed: 'تعذّر رسم الملصق. أعد تحميل الصفحة وحاول مجدداً.',
+  jarId: 'رقم العبوة',
+  stickerSize: 'قياس الملصق',
+  stickerCount: 'كم ملصقاً؟',
+  stickerCountRange: 'أدخل عدداً صحيحاً من 1 إلى {{most}}.',
+  printStickers: 'طباعة {{count}} ملصق',
+  saveSticker: 'حفظ صورة الملصق',
+  saveStickerNote:
+    'الطباعة تستعمل طابعة الهاتف أو الكمبيوتر. لطابعة ملصقات لها تطبيق خاص، احفظ الصورة وافتحها في ذلك التطبيق واطبع ملصقاً لكل عبوة.',
+  bestBeforeLabel: 'الأفضل قبل',
 };
 
 export type WorkerWord = keyof typeof en;
@@ -690,5 +725,13 @@ export function useWorkerText() {
   const { i18n } = useTranslation();
   const arabic = i18n.language.startsWith('ar');
   const words = arabic ? ar : en;
-  return { w: (key: WorkerWord) => words[key], arabic, language: arabic ? 'ar' : 'en', i18n };
+  // Values fill in {{name}} placeholders: w('labelsTaken', { count: 10 }).
+  const w = (key: WorkerWord, values?: Record<string, string | number>) =>
+    values
+      ? Object.entries(values).reduce(
+          (text, [name, value]) => text.replaceAll(`{{${name}}}`, String(value)),
+          words[key],
+        )
+      : words[key];
+  return { w, arabic, language: arabic ? 'ar' : 'en', i18n };
 }

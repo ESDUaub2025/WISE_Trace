@@ -39,6 +39,7 @@ import { clearWorkerDraft } from './drafts';
 import { Problem, StopBatch, TestReview, WorkDetail } from './WorkDetail';
 import { ReceivePage, WheyOutcome } from './ReceivePage';
 import { StockPage } from './StockPage';
+import { Stickers } from './Stickers';
 import { BatchPage } from './batch/BatchPage';
 import { phaseSummaries } from './batch/phases';
 import { useWorkerText } from './copy';
@@ -134,7 +135,7 @@ export default function WorkerWorkspace() {
     }
     const supported = [
       ...['today', 'work', 'help', 'prepare', 'task', 'review', 'problem', 'stop'],
-      ...['receive', 'batch', 'whey', 'stock'],
+      ...['receive', 'batch', 'whey', 'stock', 'stickers'],
     ];
     if (!supported.includes(screen))
       void navigate(screen === 'inventory' ? '/stock' : screen === 'batches' ? '/work' : '/today', { replace: true });
@@ -232,6 +233,9 @@ export default function WorkerWorkspace() {
         focus={new URLSearchParams(location.search).get('lot')}
       />
     );
+  else if (screen === 'stickers')
+    content =
+      lot?.type === 'packaging' ? <Stickers key={lot.id} data={data} lot={lot} /> : <Missing refresh={refresh} />;
   else if (screen === 'prepare')
     content = <Preparation key={location.search} data={data} identity={identity} refresh={refresh} />;
   else if (screen === 'task') {

@@ -1,8 +1,14 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
 const endpoint = 'https://script.google.com/macros/s/wise-test-stub/exec';
 const mode = 'username-only-v2';
 type RecordEntry = { id: string; value: unknown; createdBy: string; updatedBy: string };
+// The deployed Apps Script's own answer to a scanned QR sticker, run as it is written.
+const publicJar = new Function(
+  readFileSync(new URL('../deploy/google-file-backend/Code.gs', import.meta.url), 'utf8').replace(/^\uFEFF/, '') +
+    '\nreturn publicJar_;',
+)() as (state: { records: RecordEntry[] }, token: unknown) => Record<string, unknown>;
 
 function service(legacy = false) {
   let version = 0,
@@ -18,6 +24,7 @@ function service(legacy = false) {
       if (request.method() === 'POST') {
         const input = request.postDataJSON();
         if (legacy) reply = { ok: false, error: 'invalid_credentials' };
+        else if (input.action === 'public') reply = { ok: true, data: publicJar({ records }, input.token) };
         else if (input.action === 'login') {
           if (!users.some((user) => user.username === input.username)) {
             users.push({ username: input.username });
@@ -243,6 +250,13 @@ test('a batch goes from whey to packed pouches on its four stage pages', async (
     unit: 'unit',
     facts: { item: 'bags', name: 'Bags', container: true },
   });
+  // Every jar takes one shared label: none are recorded yet, so they are added from here too.
+  await page.getByRole('button', { name: 'Record Labels' }).click();
+  await expect(page.getByRole('button', { name: /^Labels/ })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByLabel('How much arrived?').fill('12');
+  await page.getByRole('button', { name: 'Save and return to the job' }).click();
+  await expect(page).toHaveURL(new RegExp(`#/batch/${batch.id}`));
+  await expect(page.locator('.b-labels')).toContainText('One label for each jar · 12 in stock');
   await page.getByRole('radio', { name: 'Kraft', exact: true }).click();
   await page.getByRole('radio', { name: '500 g', exact: true }).click();
   await page.getByRole('textbox', { name: /^How many pouches/ }).fill('10');
@@ -250,6 +264,7 @@ test('a batch goes from whey to packed pouches on its four stage pages', async (
     if (!(await group.locator('[aria-checked="true"]').count())) await group.locator('[role="radio"]').first().click();
   const reason = page.getByLabel('Explain the difference');
   if (await reason.count()) await reason.fill('Test batch dried more than usual');
+  await expect(page.locator('.b-labels')).toContainText('Uses 10 · 2 left after packing');
   await page.getByRole('button', { name: 'Pack 10' }).click();
   // No open problems and a normal yield: the jars go straight into stock, with no separate review.
   await expect(page.locator('.b-inputs')).toContainText('10 × 0.5 kg');
@@ -260,10 +275,43 @@ test('a batch goes from whey to packed pouches on its four stage pages', async (
     outcome: 'released',
     automatic: true,
   });
-  // Packing can take more than one session, even once the first jars are in stock.
+  expect(packaging.payload.label_lots).toEqual([{ lot_id: actions(backend, 'receipt').at(-1)!.id, quantity: 10 }]);
+  // Packing can take more than one session, even once the first jars are in stock; 2 labels are not enough for 4.
+  await page.getByRole('textbox', { name: /^How many pouches/ }).fill('4');
+  await expect(page.locator('.b-missing')).toContainText('Needs 4 · only 2 in stock');
+  await expect(page.getByRole('button', { name: 'Pack 4' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Record Labels' }).click();
+  await page.getByLabel('How much arrived?').fill('50');
+  await page.getByRole('button', { name: 'Save and return to the job' }).click();
   await page.getByRole('textbox', { name: /^How many pouches/ }).fill('4');
   await page.getByRole('button', { name: 'Pack 4' }).click();
   await expect(page.locator('.b-inputs li')).toHaveCount(2);
+  // The oldest labels go first: the last 2 of the first delivery, then 2 of the new one.
+  expect(actions(backend, 'packaging')[1].payload.label_lots).toHaveLength(2);
+  // Each packing prints its own QR sticker, one per jar, so jars of different batches never mix.
+  await page
+    .locator('.b-inputs li')
+    .filter({ hasText: '10 × 0.5' })
+    .getByRole('button', { name: 'QR stickers' })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`#/stickers/${packaging.id}$`));
+  await expect(page.getByRole('heading', { name: 'QR stickers for these jars', level: 1 })).toBeVisible();
+  const code = `PK-${packaging.id.slice(0, 6).toUpperCase()}`;
+  await expect(page.locator('.q-code')).toContainText(code);
+  await expect(page.getByRole('img', { name: `Sticker for jars ${code}` })).toBeVisible();
+  await expect(page.getByLabel('How many stickers?')).toHaveValue('10');
+  await expect(page.getByRole('button', { name: 'Print 10 stickers' })).toBeEnabled();
+  await expect(page.locator('.q-sheet img')).toHaveCount(10);
+  await page.getByRole('radio', { name: /50 × 30/ }).click();
+  await expect(page.getByRole('radio', { name: /50 × 30/ })).toHaveAttribute('aria-checked', 'true');
+  await page.screenshot({ path: 'out/worker-revamp/stickers.png', fullPage: true });
+  // Scanning the sticker opens that packing's public page, with the same ID.
+  const scan = await context.newPage();
+  await scan.goto(`/wise-trace-test/p/?t=${packaging.id}`);
+  await expect(scan.locator('#lot')).toHaveText(code);
+  await expect(scan.locator('#best-before')).toHaveText(String(packaging.payload.best_before));
+  await expect(scan.locator('#feedback')).toBeHidden();
+  await scan.close();
   // Stock: 3 jars sold, with no price or customer (lead, D5).
   await page.locator('.w-nav').getByRole('button', { name: 'Stock', exact: true }).click();
   await expect(page.locator('.b-stock-totals')).toContainText('14');
@@ -599,6 +647,7 @@ test('leftover whey is finished, and packed pouches, batch and whey link to each
   await receive(page);
   await page.goto('/wise-trace-test/#/prepare?section=materials');
   await addMaterial(page, /^Bags/, '100');
+  await addMaterial(page, /^Labels/, '100');
   await startBatch(page);
   const whey = actions(backend, 'receipt')[0].id;
   const batch = actions(backend, 'batch')[0].id;
@@ -668,6 +717,7 @@ test('jars from a batch with an open problem wait for review, and enter stock on
   await receive(page);
   await page.goto('/wise-trace-test/#/prepare?section=materials');
   await addMaterial(page, /^Bags/, '100');
+  await addMaterial(page, /^Labels/, '100');
   await startBatch(page);
   const batch = actions(backend, 'batch')[0].id;
   for (const step of ['Move to Ferment', 'Move to Dry']) await finishPage(page, step);

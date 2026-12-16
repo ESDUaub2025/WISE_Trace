@@ -20,6 +20,7 @@ import { syncStatus } from '../offline/sync-status';
 import { signOfflineDecision } from '../session/offline-signoff';
 import { localProductionTasks, lotConfig } from './schedules';
 import { receptionIssues } from './receipts';
+import { labelLots } from './materials';
 import { introTrainingContent, introAssessment } from './learning-demo';
 import { demoConfig, demoEdges, demoIdentity, demoLots, demoSuppliers, demoTasks, ids } from './demo';
 
@@ -584,6 +585,12 @@ export async function overlay(data: Snapshot, identity: Identity, sharedEntries?
       if (batch) batch.state = 'awaiting_review';
       const material = result.lots.find((l) => l.id === p.packaging_material_id);
       if (material) material.available = (material.available ?? 0) - Number(p.package_count);
+      // One shared label per jar, from the label deliveries named on the record.
+      for (const part of labelLots(p)) {
+        const label = result.lots.find((l) => l.id === part.lot_id);
+        if (label) label.available = (label.available ?? 0) - part.quantity;
+        result.edges.push({ input_lot_id: part.lot_id, output_lot_id: e.id, quantity: part.quantity, unit: 'unit' });
+      }
       result.edges.push(
         {
           input_lot_id: String(p.batch_id),

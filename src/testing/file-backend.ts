@@ -3,7 +3,7 @@ import { envelopeSchema } from '../lib/domain';
 import { ids } from '../lib/demo';
 import { validateTestAction } from './action-validation';
 import { connectivity } from '../connectivity/connectivity';
-import { fileBackendUrl, fileTesting } from './file-mode';
+import { fileBackendUrl, fileTesting, openTestMode } from './file-mode';
 
 export { fileBackendUrl, fileTesting };
 
@@ -38,7 +38,7 @@ interface Reply {
 }
 let session: { credentials: Credentials; user: FileUser; identity: Identity } | null = null;
 
-export const openTestMode = 'username-only-v2';
+export { openTestMode };
 const rememberedName = 'wise-open-test-username:v2';
 const rememberedEpoch = 'wise-open-test-epoch:v2';
 // Only the username and the workspace it belongs to are remembered. This intentionally provides no authentication.

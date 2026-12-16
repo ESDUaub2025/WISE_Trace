@@ -179,6 +179,9 @@ footer {
   flex-direction: column;
   gap: 12px;
 }
+#feedback[hidden] {
+  display: none;
+}
 #feedback label {
   font-size: 13px;
 }

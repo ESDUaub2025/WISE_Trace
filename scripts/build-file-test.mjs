@@ -18,7 +18,7 @@ execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--out
 writeFileSync('build/file-test/.nojekyll', '');
 writeFileSync(
   'build/file-test/release.json',
-  JSON.stringify({ release: 'worker-app-2026-12-16', builtAt: new Date().toISOString() }, null, 2) + '\n',
+  JSON.stringify({ release: 'worker-app-2026-12-16-stickers', builtAt: new Date().toISOString() }, null, 2) + '\n',
 );
 copyFileSync('deploy/google-file-backend/Code.gs', 'build/file-test/Code.gs');
 writeFileSync(

@@ -59,7 +59,8 @@ describe('shared testing workflow consistency', () => {
   });
   it('lets jars out of stock: to people only once released and in date, damaged ones at any time', () => {
     const history = [receipt, accepted, batch, material, packed, ...checks];
-    const out = (type: string, quantity: number) => event('movement', { lot_id: 'packed', type, quantity: -quantity, unit: 'unit' });
+    const out = (type: string, quantity: number) =>
+      event('movement', { lot_id: 'packed', type, quantity: -quantity, unit: 'unit' });
     expect(validateTestAction(history, out('sold', 2), now)).toBe('notReleased');
     expect(validateTestAction(history, out('damaged', 1), now)).toBeUndefined();
     expect(validateTestAction([...history, release], out('sold', 2), now)).toBeUndefined();
@@ -177,9 +178,7 @@ describe('shared testing workflow consistency', () => {
   // Project lead, Dec 2026 (docs/BATCH_STAGES_SPEC.md D3, D4).
   const stagesUntil = (stage: string) => {
     const keys = demoConfig.definition.stages.map((s) => s.key);
-    return keys
-      .slice(1, keys.indexOf(stage) + 1)
-      .map((next_stage) => event('stage', { lot_id: 'batch', next_stage }));
+    return keys.slice(1, keys.indexOf(stage) + 1).map((next_stage) => event('stage', { lot_id: 'batch', next_stage }));
   };
   const hygiene = (ok: boolean) =>
     event('checkpoint', { lot_id: 'batch', definition_key: 'hygiene', values: { all_ok: ok } });
@@ -245,6 +244,40 @@ describe('shared testing workflow consistency', () => {
         now,
       ),
     ).toBe('noPackagingMaterial');
+  });
+  it('takes one shared label per jar, only from labels in stock, and counts them down', () => {
+    const labels = (id: string, quantity: number) =>
+      event(
+        'receipt',
+        { type: 'packaging_material', quantity, unit: 'unit', facts: { item: 'labels', container: false } },
+        id,
+      );
+    const ready = [
+      batch,
+      material,
+      labels('labels-a', 6),
+      labels('labels-b', 20),
+      event('stage', { lot_id: 'batch', next_stage: demoConfig.definition.stages.at(-1)!.key }),
+    ];
+    const pack = (parts: unknown, count = 10) =>
+      event('packaging', { ...packed.payload, package_count: count, label_lots: parts });
+    const both = [
+      { lot_id: 'labels-a', quantity: 6 },
+      { lot_id: 'labels-b', quantity: 4 },
+    ];
+    expect(validateTestAction(ready, pack(both), now)).toBeUndefined();
+    // Every jar needs its label: fewer labels than jars, or more from a delivery than it holds, is refused.
+    expect(validateTestAction(ready, pack([{ lot_id: 'labels-a', quantity: 6 }]), now)).toBe('notEnoughLabels');
+    expect(validateTestAction(ready, pack([{ lot_id: 'labels-a', quantity: 10 }]), now)).toBe('notEnoughLabels');
+    expect(validateTestAction(ready, pack([{ lot_id: 'nowhere', quantity: 10 }]), now)).toBe('notEnoughLabels');
+    expect(validateTestAction(ready, pack([{ lot_id: 'labels-a', quantity: 'six' }]), now)).toBe('fileInvalidRecord');
+    // A second packing sees the first one's labels gone.
+    expect(validateTestAction([...ready, pack(both)], pack([{ lot_id: 'labels-a', quantity: 1 }], 1), now)).toBe(
+      'notEnoughLabels',
+    );
+    expect(
+      validateTestAction([...ready, pack(both)], pack([{ lot_id: 'labels-b', quantity: 16 }], 16), now),
+    ).toBeUndefined();
   });
   it('finishes a delivery only once, and never for more than is left', () => {
     const finish = (quantity: number) =>

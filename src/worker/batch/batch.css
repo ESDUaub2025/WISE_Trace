@@ -735,3 +735,37 @@
   gap: 6px;
   justify-self: start;
 }
+
+/* The shared labels a packing takes: one per jar. Short of labels, it becomes a .b-missing row instead. */
+.b-labels {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 12px;
+  padding: 12px;
+  border: 1px solid #e2e9e0;
+  border-radius: 14px;
+  background: #fafcf8;
+}
+.b-labels > span:nth-child(2) {
+  display: grid;
+  gap: 2px;
+}
+.b-labels small {
+  font-size: 14px;
+  color: #59654f;
+}
+.b-sticker-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+.b-inputs li .b-sticker-link {
+  flex-basis: 100%;
+  justify-content: flex-start;
+}
+
+.b-code {
+  white-space: nowrap;
+}

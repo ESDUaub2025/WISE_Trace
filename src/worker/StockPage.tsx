@@ -12,6 +12,7 @@ import {
   PackageOpen,
   PackageX,
   Plus,
+  QrCode,
   Scale,
   ShoppingBag,
   Utensils,
@@ -25,6 +26,7 @@ import { dateText, unitText } from './model';
 import { useRun, type BatchProps } from './batch/CheckCard';
 import { StatusChip, useWorkerNames } from './status';
 import { MaterialsStock } from './MaterialsStock';
+import { jarCode } from '../lib/stickers';
 import './batch/batch.css';
 
 const reasons = ['sold', 'given', 'used', 'damaged'] as const;
@@ -159,7 +161,10 @@ function StockCard({ data, identity, refresh, lot, open }: BatchProps & { lot: L
           <h3 id={`stock-${lot.id}`}>{batch ? name(batch) : name(lot)}</h3>
           <p className="b-meta">
             {w('packedOn').replace('{{date}}', dateText(lot.observed_at, arabic))} · {sizeOf(lot)}{' '}
-            {unitText('kg', arabic, '')}
+            {unitText('kg', arabic, '')} ·{' '}
+            <bdi dir="ltr" className="b-code">
+              {jarCode(lot)}
+            </bdi>
           </p>
         </div>
         <StatusChip status={status} />
@@ -187,6 +192,10 @@ function StockCard({ data, identity, refresh, lot, open }: BatchProps & { lot: L
           {remaining && <b>{remaining}</b>}
         </p>
       )}
+      <button className="w-text b-sticker-link" onClick={() => void navigate(`/stickers/${lot.id}`)}>
+        <QrCode size={18} aria-hidden="true" />
+        {w('stickers')}
+      </button>
       {!released && ['awaiting_review', 'hold'].includes(lot.state) && (
         <button className="w-secondary" onClick={() => void navigate(`/review/${lot.id}`)}>
           {w('reviewPack')}

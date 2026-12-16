@@ -289,6 +289,7 @@ export function packagingPayload({
   config,
   now,
   reason = '',
+  labels,
 }: {
   answers: Answers;
   batch: Lot;
@@ -297,6 +298,8 @@ export function packagingPayload({
   now: Date;
   /** Required by the procedure when the packed mass is outside the expected yield. */
   reason?: string;
+  /** The shared labels the jars take, one each, from the lots they come from. */
+  labels?: { lot: Lot; quantity: number }[];
 }) {
   const count = Number(answers.package_count),
     size = Number(answers.size_kg);
@@ -314,6 +317,7 @@ export function packagingPayload({
     storage_location: str(answers.storage_location),
     reason: reason.trim(),
     label: config.definition.label_template ?? {},
+    ...(labels ? { label_lots: labels.map((l) => ({ lot_id: l.lot.id, quantity: l.quantity })) } : {}),
   };
 }
 

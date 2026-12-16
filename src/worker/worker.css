@@ -1375,3 +1375,116 @@
   margin: 0 0 -6px;
   font-weight: 600;
 }
+
+/* QR stickers (Stickers.tsx): the sticker picture as it will print, its size and how many. */
+.q-card {
+  display: grid;
+  gap: 16px;
+}
+.q-preview {
+  display: grid;
+  place-items: center;
+  width: min(100%, 360px);
+  margin: 0 auto;
+  border: 1px solid #cfdcce;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 6px 18px -10px rgb(32 54 43 / 35%);
+  overflow: hidden;
+}
+.q-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.q-wait {
+  color: #b6c4b2;
+}
+.q-code {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  color: #59654f;
+}
+.q-code bdi {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #20362b;
+}
+.q-sizes {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.q-sizes legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+.q-sizes [role='radiogroup'] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.q-sizes button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  min-height: 84px;
+  padding: 10px;
+  border: 1px solid #cfdcce;
+  border-radius: 12px;
+  background: #fff;
+  color: #20362b;
+  font-weight: 600;
+}
+.q-sizes button i {
+  border: 2px solid currentColor;
+  border-radius: 3px;
+}
+.q-sizes button[aria-checked='true'] {
+  background: #254d3b;
+  border-color: #254d3b;
+  color: #fff;
+}
+.q-card .w-primary,
+.q-card .w-secondary {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.q-card .b-meta {
+  margin: 0;
+}
+/* Only the stickers print, one to a page: the page is the size of one sticker. */
+.q-sheet {
+  display: none;
+}
+@media print {
+  html:has(.q-sheet),
+  body:has(.q-sheet) {
+    margin: 0;
+    padding: 0;
+    background: #fff;
+  }
+  body:has(> .q-sheet) > :not(.q-sheet) {
+    display: none !important;
+  }
+  .q-sheet {
+    display: block;
+  }
+  .q-sheet img {
+    display: block;
+    break-after: page;
+  }
+  .q-sheet img:last-child {
+    break-after: auto;
+  }
+}

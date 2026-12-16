@@ -3,6 +3,8 @@ import type { Lot } from './domain';
 import {
   itemKeyOf,
   kindOf,
+  labelLots,
+  labelsForJars,
   materialCatalogue,
   materialName,
   materialReceipt,
@@ -114,5 +116,28 @@ describe('materials', () => {
     ]);
     expect(takeOut(labels, 81)).toBeUndefined();
     expect(takeOut(labels, 0)).toBeUndefined();
+  });
+  it('takes one shared label per jar from the oldest labels, and says when there are too few', () => {
+    const labels = (available: number) =>
+      lot({ type: 'packaging_material', unit: 'unit', available, facts: { item: 'labels', container: false } });
+    const older = labels(4),
+      newer = labels(30);
+    const plenty = labelsForJars([newer, older], 10);
+    expect(plenty.stock.available).toBe(34);
+    expect(plenty.parts?.map((p) => [p.lot.id, p.quantity])).toEqual([
+      [older.id, 4],
+      [newer.id, 6],
+    ]);
+    expect(labelsForJars([older], 5).parts).toBeUndefined();
+    // Nothing typed yet: nothing to take, and nothing missing.
+    expect(labelsForJars([], 0).parts).toEqual([]);
+  });
+  it('reads the labels a packing took only when they are well formed', () => {
+    expect(labelLots({})).toEqual([]);
+    expect(
+      labelLots({
+        label_lots: [{ lot_id: 'a', quantity: 3 }, { lot_id: 'b', quantity: -1 }, { quantity: 2 }, 'x', null],
+      }),
+    ).toEqual([{ lot_id: 'a', quantity: 3 }]);
   });
 });

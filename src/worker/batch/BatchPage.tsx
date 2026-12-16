@@ -2,7 +2,7 @@
 // beside it (a sidebar on wide screens, a step bar on phones). Every input of a stage is on its page.
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, Plus } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, Plus, QrCode } from 'lucide-react';
 import { saveAction, type Snapshot } from '../../lib/data';
 import type { Lot } from '../../lib/domain';
 import { lotConfig, stageProgress } from '../../lib/schedules';
@@ -36,7 +36,15 @@ import {
   type Phase,
 } from './phases';
 import { nextBatchNumber, phaseIcon, useWorkerNames } from '../status';
-import { inStock, itemName, kindOf, materialName, materialStock, nameInLanguage } from '../../lib/materials';
+import {
+  inStock,
+  itemName,
+  kindOf,
+  labelsForJars,
+  materialName,
+  materialStock,
+  nameInLanguage,
+} from '../../lib/materials';
 import { materialIcon } from '../materialIcons';
 import './batch.css';
 
@@ -592,6 +600,12 @@ function PackPanel({ data, identity, refresh, lot, phase }: BatchProps & { lot: 
                 ) : (
                   <b>{w(pack.state === 'released' ? 'inStock' : pack.state === 'rejected' ? 'rejected' : 'record')}</b>
                 )}
+                {pack.state !== 'rejected' && (
+                  <button className="w-text b-sticker-link" onClick={() => void navigate(`/stickers/${pack.id}`)}>
+                    <QrCode size={18} aria-hidden="true" />
+                    {w('stickers')}
+                  </button>
+                )}
               </li>
             ))}
           </ul>
@@ -621,6 +635,12 @@ function PackForm({ data, identity, refresh, lot }: BatchProps & { lot: Lot }) {
     )
     .sort((a, b) => a.observed_at.localeCompare(b.observed_at));
   const box = boxes.find((l) => (l.available ?? 0) >= (count || 1));
+  // Every jar takes one shared label; the QR sticker printed for it tells the batches apart (lead, Dec 2026).
+  const jars = count > 0 && Number.isInteger(count) ? count : 0;
+  const labels = labelsForJars(data.lots, jars, config);
+  const LabelIcon = materialIcon(labels.stock.item);
+  // With no labels at all, say so before anyone types how many jars.
+  const shortOfLabels = !labels.parts || labels.stock.available <= 0;
   const packedKg = count > 0 ? count * Number(answers.size_kg) : 0;
   const output = packedKg > 0 ? batchYield(data, config, lot.id, packedKg) : null;
   const type = String(answers.package_type ?? '');
@@ -646,6 +666,7 @@ function PackForm({ data, identity, refresh, lot }: BatchProps & { lot: Lot }) {
         config,
         now: new Date(),
         reason: output?.outside ? reason : '',
+        labels: labels.parts,
       });
       const id = await saveAction(identity, config, 'packaging', {
         ...payload,
@@ -684,6 +705,34 @@ function PackForm({ data, identity, refresh, lot }: BatchProps & { lot: Lot }) {
         ))}
       </div>
       {count > 0 && !box && <p className="w-error">{t('noPackagingMaterial', { ns: ['simple', 'translation'] })}</p>}
+      <div className={shortOfLabels ? 'b-missing' : 'b-labels'}>
+        <span className={`m-item-icon m-${labels.stock.item.kind}`} aria-hidden="true">
+          <LabelIcon size={20} />
+        </span>
+        <span>
+          <b>{itemName(labels.stock.item, arabic)}</b>
+          <small>
+            {jars > 0
+              ? w(labels.parts ? 'labelsTaken' : 'labelsShort', {
+                  count: jars,
+                  left: labels.stock.available - (labels.parts ? jars : 0),
+                  have: labels.stock.available,
+                })
+              : w('labelsPerJar', { have: labels.stock.available })}
+          </small>
+        </span>
+        {shortOfLabels && (
+          <button
+            className="w-secondary"
+            onClick={() =>
+              void navigate(`/prepare?section=materials&item=labels&return=${encodeURIComponent(`/batch/${lot.id}`)}`)
+            }
+          >
+            <Plus size={18} />
+            {w('recordItem', { item: itemName(labels.stock.item, arabic) })}
+          </button>
+        )}
+      </div>
       {type && (
         <p className="b-meta">
           {t('bestBefore', { date: dateText(`${bestBefore(config, type, new Date())}T12:00:00Z`, arabic) })}
@@ -715,7 +764,12 @@ function PackForm({ data, identity, refresh, lot }: BatchProps & { lot: Lot }) {
       <button
         className="w-primary"
         disabled={
-          busy || !(count > 0) || !Number.isInteger(count) || !box || (!!output?.outside && reason.trim().length < 5)
+          busy ||
+          !(count > 0) ||
+          !Number.isInteger(count) ||
+          !box ||
+          shortOfLabels ||
+          (!!output?.outside && reason.trim().length < 5)
         }
         onClick={() => void pack()}
       >

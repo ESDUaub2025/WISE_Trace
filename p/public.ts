@@ -1,4 +1,5 @@
 import './style.css';
+import { fileBackendUrl, openTestMode } from '../src/testing/file-mode';
 const translations = {
   en: {
     reportProblem: 'Report a problem',
@@ -93,19 +94,31 @@ render();
 async function load() {
   const token = new URLSearchParams(location.search).get('t');
   const url = import.meta.env.VITE_API_URL ?? '/api';
-  if (!token || import.meta.env.VITE_DEMO_MODE === 'true' || import.meta.env.VITE_FILE_BACKEND_URL) {
+  if (!token || import.meta.env.VITE_DEMO_MODE === 'true') {
     state = 'unavailable';
     render();
     return;
   }
   try {
-    const response = await fetch(`${url}/rpc/public_lot_view`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token }),
-    });
+    // The shared testing file answers for one jar's QR sticker without signing in; the WISE server has its own view.
+    const response = fileBackendUrl
+      ? await fetch(fileBackendUrl, {
+          method: 'POST',
+          credentials: 'omit',
+          redirect: 'follow',
+          cache: 'no-store',
+          headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+          body: JSON.stringify({ action: 'public', token, mode: openTestMode }),
+        })
+      : await fetch(`${url}/rpc/public_lot_view`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token }),
+        });
     if (!response.ok) throw new Error('HTTP');
-    const { data } = await response.json();
+    const reply = await response.json();
+    if (fileBackendUrl && !reply.ok) throw new Error(String(reply.error));
+    const { data } = reply;
     if (!['available', 'recall'].includes(data.status)) {
       state = 'unavailable';
       render();
@@ -134,6 +147,8 @@ async function load() {
 }
 void load();
 
+// The testing file takes no reports from buyers: the form shows only with the WISE server.
+if (fileBackendUrl) document.getElementById('feedback')!.hidden = true;
 document.getElementById('feedback')!.addEventListener('submit', async (event) => {
   event.preventDefault();
   const token = new URLSearchParams(location.search).get('t');

@@ -154,3 +154,22 @@ export function takeOut(stock: MaterialStock, quantity: number) {
   }
   return parts;
 }
+
+/** The shared label every jar gets: one label per packed jar, whichever batch the jar is from (its QR sticker
+ * says which). `parts` is where the labels come from, oldest delivery first; undefined when too few are in stock. */
+export function labelsForJars(lots: Lot[], jars: number, config?: Pick<Config, 'definition'>) {
+  const stock = materialStock(lots, config).find((s) => s.item.key === 'labels')!;
+  return { stock, parts: jars > 0 ? takeOut(stock, jars) : [] };
+}
+
+/** The labels a packing record took, read safely from its payload: only well-formed parts with a positive count. */
+export function labelLots(payload: Record<string, unknown>): { lot_id: string; quantity: number }[] {
+  if (!Array.isArray(payload.label_lots)) return [];
+  return payload.label_lots.flatMap((part: unknown) => {
+    const row = part && typeof part === 'object' ? (part as Record<string, unknown>) : {};
+    const quantity = Number(row.quantity);
+    return typeof row.lot_id === 'string' && Number.isInteger(quantity) && quantity > 0
+      ? [{ lot_id: row.lot_id, quantity }]
+      : [];
+  });
+}

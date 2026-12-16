@@ -1,6 +1,7 @@
 import type { Envelope } from '../lib/domain';
 import { demoConfig } from '../lib/demo';
 import { receptionIssues } from '../lib/receipts';
+import { labelLots } from '../lib/materials';
 
 interface Stock {
   type: string;
@@ -91,6 +92,10 @@ export function validateTestAction(history: Envelope[], action: Envelope, now = 
       });
       const material = stock.get(String(p.packaging_material_id));
       if (material) material.quantity -= Number(p.package_count);
+      for (const part of labelLots(p)) {
+        const label = stock.get(part.lot_id);
+        if (label) label.quantity -= part.quantity;
+      }
       const batch = stock.get(String(p.batch_id));
       if (batch) batch.packed = true;
     }
@@ -203,6 +208,24 @@ export function validateTestAction(history: Envelope[], action: Envelope, now = 
       material.quantity < Number(p.package_count)
     )
       return 'noPackagingMaterial';
+    // One shared label per jar (lead, Dec 2026), taken from labels in stock.
+    if (p.label_lots !== undefined) {
+      const parts = labelLots(p);
+      if (!Array.isArray(p.label_lots) || parts.length !== p.label_lots.length) return 'fileInvalidRecord';
+      if (Math.abs(parts.reduce((sum, part) => sum + part.quantity, 0) - Number(p.package_count)) > 1e-9)
+        return 'notEnoughLabels';
+      for (const part of parts) {
+        const label = stock.get(part.lot_id);
+        if (
+          !label ||
+          label.type !== 'packaging_material' ||
+          label.unit !== 'unit' ||
+          ['closed', 'rejected', 'hold'].includes(label.state) ||
+          label.quantity < part.quantity - 1e-9
+        )
+          return 'notEnoughLabels';
+      }
+    }
     if (!Number.isInteger(p.package_count) || !positive(p.package_count) || !positive(p.size_kg))
       return 'positive_quantity';
     if (!stock.has(String(p.batch_id))) return 'noBatchReady';

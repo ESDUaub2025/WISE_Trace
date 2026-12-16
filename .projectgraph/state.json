@@ -253,12 +253,12 @@
       "lifecycle": "IMPLEMENTED",
       "run_status": "IDLE",
       "result": "PASS",
-      "evidence_id": "2b5b8fce8fa947e0b0c0b85ab40cc16b",
-      "evidence_path": ".projectgraph/evidence/CMP_SIMPLE_APP/20261215T131538+0000-2b5b8fce.json",
-      "verified_at": "2026-12-15T13:15:38+00:00",
-      "self_fingerprint": "sha256:d29f778870169ebd3fade9633b74cfbde2981605be86a094ecfd65e718af649a",
-      "dep_fingerprint": "sha256:53aca5e883560563ae7a86bcd35f076a55687ab5107f1ef3fde33fc8abc6b0be",
-      "git_commit": "7fa785837e60e6109676f769cab4c3d261ef6f24",
+      "evidence_id": "d908d4110b2d4f3f8759d9854e7e2539",
+      "evidence_path": ".projectgraph/evidence/CMP_SIMPLE_APP/20261216T081401+0000-d908d411.json",
+      "verified_at": "2026-12-16T08:14:01+00:00",
+      "self_fingerprint": "sha256:ecfe3323dd47e04c9a9c1d66298a1a8e934c1c4b066e7a5e988e237adbd30fe8",
+      "dep_fingerprint": "sha256:78f238ee1faee3692386e42d15cb7caa0718a59fc4490f3b85e9cc7f6358471b",
+      "git_commit": "7ed6a326f82a4e03be60401a43f516e6e25c2a21",
       "attestations": [],
       "history": [
         {
@@ -419,6 +419,19 @@
           "result": "PASS",
           "actor": "mcp",
           "evidence_id": "2b5b8fce8fa947e0b0c0b85ab40cc16b"
+        },
+        {
+          "at": "2026-12-16T07:58:01+00:00",
+          "event": "begin",
+          "actor": "mcp",
+          "previous_status": "VERIFIED"
+        },
+        {
+          "at": "2026-12-16T08:14:01+00:00",
+          "event": "verify",
+          "result": "PASS",
+          "actor": "mcp",
+          "evidence_id": "d908d4110b2d4f3f8759d9854e7e2539"
         }
       ]
     },
