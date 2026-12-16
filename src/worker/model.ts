@@ -131,3 +131,13 @@ export function evidenceText(payload: Record<string, unknown>, arabic: boolean, 
   for (const key of ['note', 'reason']) if (typeof payload[key] === 'string' && payload[key]) out.push(payload[key]);
   return out;
 }
+
+/** The number the next batch gets: one more than the highest this phone knows. Saved with the batch, never recounted. */
+export function nextBatchNumber(data: Pick<Snapshot, 'lots'>) {
+  return (
+    data.lots.reduce(
+      (top, l) => (l.type === 'batch' && Number(l.facts.number) > top ? Number(l.facts.number) : top),
+      0,
+    ) + 1
+  );
+}

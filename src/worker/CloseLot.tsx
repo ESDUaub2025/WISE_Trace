@@ -5,9 +5,10 @@ import { saveAction } from '../lib/data';
 import { lotConfig } from '../lib/schedules';
 import type { PipelineProps } from '../simple/flow';
 import { Choices, Done, Step } from '../simple/ui';
-import { useNames } from '../simple/context';
+
 import { useText } from '../simple/text';
 import { useWorkerText } from './copy';
+import { useWorkerNames } from './status';
 
 const outcomes = [
   { value: 'disposed', picture: '🗑️', key: 'closeDisposed' },
@@ -18,7 +19,7 @@ const outcomes = [
 export function CloseLot(props: PipelineProps) {
   const { w } = useWorkerText();
   const { t } = useText();
-  const name = useNames();
+  const name = useWorkerNames();
   const lot = props.data.lots.find((l) => l.id === props.lotId);
   const [kind, setKind] = useState<string | undefined>();
   const [note, setNote] = useState('');

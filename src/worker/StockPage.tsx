@@ -1,22 +1,37 @@
 // Stock (docs/BATCH_STAGES_SPEC.md 4.9): jars left per batch with their best-before, and "Jars out" with how many and
 // where they went. No prices and no customers: sales and distribution come later (project lead, D5).
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, Check, Clock, PackageOpen } from 'lucide-react';
+import {
+  AlertTriangle,
+  CalendarClock,
+  Check,
+  Clock,
+  Gift,
+  Minus,
+  PackageOpen,
+  PackageX,
+  Plus,
+  Scale,
+  ShoppingBag,
+  Utensils,
+} from 'lucide-react';
 import { saveAction, type Snapshot } from '../lib/data';
 import type { Lot } from '../lib/domain';
 import { lotConfig } from '../lib/schedules';
-import { NumberInput } from '../simple/ui';
-import { useNames } from '../simple/context';
+
 import { useWorkerText, type WorkerWord } from './copy';
-import { dateText } from './model';
+import { dateText, unitText } from './model';
 import { useRun, type BatchProps } from './batch/CheckCard';
+import { StatusChip, useWorkerNames } from './status';
+import { MaterialsStock } from './MaterialsStock';
 import './batch/batch.css';
 
 const reasons = ['sold', 'given', 'used', 'damaged'] as const;
 type Reason = (typeof reasons)[number];
 const gone = ['rejected', 'closed', 'recalled', 'withdrawn'];
 const soonDays = 30;
+const reasonIcons = { sold: ShoppingBag, given: Gift, used: Utensils, damaged: PackageX } as const;
 
 const sizeOf = (lot: Lot) => Number(lot.facts.size_kg) || 0;
 const batchOf = (data: Snapshot, lot: Lot) => {
@@ -31,7 +46,7 @@ function expiry(lot: Lot, now = Date.now()) {
 
 export function StockPage({ data, identity, refresh, focus }: BatchProps & { focus: string | null }) {
   const { w, arabic } = useWorkerText();
-  const name = useNames();
+  const name = useWorkerNames();
   const packs = data.lots
     .filter((l) => l.type === 'packaging' && (l.available ?? 0) > 0 && !gone.includes(l.state))
     // Oldest first: the jars to use first are at the top.
@@ -50,24 +65,23 @@ export function StockPage({ data, identity, refresh, focus }: BatchProps & { foc
       <h1>{w('stockTab')}</h1>
       <dl className="b-totals b-stock-totals">
         <div>
-          <dt>{w('jarsInStock')}</dt>
+          <dt>
+            <PackageOpen size={18} aria-hidden="true" />
+            {w('jarsInStock')}
+          </dt>
           <dd>{jars}</dd>
         </div>
         <div>
-          <dt>kg</dt>
+          <dt>
+            <Scale size={18} aria-hidden="true" />
+            {w('kgInStock')}
+          </dt>
           <dd>{kg}</dd>
         </div>
       </dl>
       {packs.length ? (
         packs.map((lot) => (
-          <StockCard
-            key={lot.id}
-            data={data}
-            identity={identity}
-            refresh={refresh}
-            lot={lot}
-            open={focus === lot.id}
-          />
+          <StockCard key={lot.id} data={data} identity={identity} refresh={refresh} lot={lot} open={focus === lot.id} />
         ))
       ) : (
         <section className="w-card w-empty">
@@ -76,6 +90,7 @@ export function StockPage({ data, identity, refresh, focus }: BatchProps & { foc
           <p>{w('noStockNote')}</p>
         </section>
       )}
+      <MaterialsStock data={data} identity={identity} refresh={refresh} />
       {out.length > 0 && (
         <section className="w-section">
           <h2>{w('recentOut')}</h2>
@@ -83,11 +98,15 @@ export function StockPage({ data, identity, refresh, focus }: BatchProps & { foc
             {out.map((m) => {
               const lot = data.lots.find((l) => l.id === m.lot_id)!;
               const batch = batchOf(data, lot);
-              const why = reasons.includes(m.type as Reason) ? w(`out_${m.type}` as WorkerWord) : String(m.reason ?? m.type);
+              const why = reasons.includes(m.type as Reason)
+                ? w(`out_${m.type}` as WorkerWord)
+                : String(m.reason ?? m.type);
               return (
                 <li key={String(m.id)}>
                   <span>
-                    {w('wentOut').replace('{{count}}', String(-Number(m.quantity))).replace('{{why}}', why)}
+                    {w('wentOut')
+                      .replace('{{count}}', String(-Number(m.quantity)))
+                      .replace('{{why}}', why)}
                     <small>{batch ? name(batch) : name(lot)}</small>
                   </span>
                   <b>{dateText(String(m.observed_at), arabic, true)}</b>
@@ -103,70 +122,130 @@ export function StockPage({ data, identity, refresh, focus }: BatchProps & { foc
 
 function StockCard({ data, identity, refresh, lot, open }: BatchProps & { lot: Lot; open: boolean }) {
   const { w, arabic } = useWorkerText();
-  const name = useNames();
+  const name = useWorkerNames();
   const navigate = useNavigate();
-  const [showing, setShowing] = useState(open);
+  const [why, setWhy] = useState<Reason | null>(null);
+  const [note, setNote] = useState('');
+  const card = useRef<HTMLElement>(null);
+  // Opened from a link to these jars: bring the card into view once.
+  useEffect(() => {
+    if (open) card.current?.scrollIntoView({ block: 'center' });
+  }, [open]);
   const batch = batchOf(data, lot);
   const released = lot.state === 'released';
   const when = expiry(lot);
+  const left = lot.available ?? 0;
+  const total = Math.max(Number(lot.initial_quantity ?? left), left);
+  // Jars waiting for review or past their date can only be written off, never handed out.
+  const allowed = reasons.filter((r) => (released && when !== 'expired') || r === 'damaged');
+  const status =
+    when === 'expired'
+      ? { tone: 'bad' as const, Icon: AlertTriangle, text: w('expiredShort') }
+      : !released
+        ? { tone: 'warn' as const, Icon: Clock, text: w('waitingReview') }
+        : when === 'soon'
+          ? { tone: 'warn' as const, Icon: CalendarClock, text: w('expiresSoon') }
+          : { tone: 'ok' as const, Icon: Check, text: w('inStock') };
+  const bestBefore = typeof lot.facts.best_before === 'string' ? `${lot.facts.best_before}T12:00:00Z` : undefined;
+  const remaining = left > 0 && lot.expires_at ? timeLeftText(lot.expires_at, w) : '';
   return (
-    <section className={`b-card ${when === 'expired' ? 'b-card-problem' : ''}`} aria-labelledby={`stock-${lot.id}`}>
-      <header className="b-card-head">
-        <h3 id={`stock-${lot.id}`}>{batch ? name(batch) : name(lot)}</h3>
-        {when === 'expired' ? (
-          <span className="b-badge b-badge-problem">
-            <AlertTriangle size={16} />
-            {w('expiredShort')}
-          </span>
-        ) : !released ? (
-          <span className="b-badge">
-            <Clock size={16} />
-            {w('waitingReview')}
-          </span>
-        ) : when === 'soon' ? (
-          <span className="b-badge b-badge-warn">
-            <Clock size={16} />
-            {w('expiresSoon')}
-          </span>
-        ) : (
-          <span className="b-badge b-badge-ok">
-            <Check size={16} />
-            {w('inStock')}
-          </span>
-        )}
+    <section
+      className={`b-card ${when === 'expired' ? 'b-card-problem' : ''}`}
+      aria-labelledby={`stock-${lot.id}`}
+      ref={card}
+    >
+      <header className="b-stock-head">
+        <div>
+          <h3 id={`stock-${lot.id}`}>{batch ? name(batch) : name(lot)}</h3>
+          <p className="b-meta">
+            {w('packedOn').replace('{{date}}', dateText(lot.observed_at, arabic))} · {sizeOf(lot)}{' '}
+            {unitText('kg', arabic, '')}
+          </p>
+        </div>
+        <StatusChip status={status} />
       </header>
-      <p className="b-stock-count">
-        <strong>{lot.available}</strong>
-        <span>
-          {w('ofTotal').replace('{{total}}', String(lot.initial_quantity ?? lot.available))} · {sizeOf(lot)} kg
+      <p className="b-stock-big" aria-label={`${left} ${w('ofTotal').replace('{{total}}', String(total))}`}>
+        <span key={left} className="b-bump" style={{ display: 'inline-block' }}>
+          {left}
         </span>
+        <small> / {total}</small>
       </p>
-      <p className="b-meta">
-        {w('packedOn').replace('{{date}}', dateText(lot.observed_at, arabic))}
-        {typeof lot.facts.best_before === 'string' &&
-          ` · ${w('bestBeforeShort').replace('{{date}}', dateText(`${lot.facts.best_before}T12:00:00Z`, arabic))}`}
-      </p>
+      {total <= 24 ? (
+        <ul className="b-jars" aria-hidden="true">
+          {Array.from({ length: total }, (_, i) => (
+            <li key={i} className={`b-jar ${i >= left ? 'b-jar-out' : !released ? 'b-jar-wait' : ''}`} />
+          ))}
+        </ul>
+      ) : (
+        <div className={`b-fill ${!released ? 'b-fill-wait' : ''}`} aria-hidden="true">
+          <i style={{ width: `${total ? (left / total) * 100 : 0}%` }} />
+        </div>
+      )}
+      {bestBefore && (
+        <p className="b-life">
+          <span>{w('bestBeforeShort').replace('{{date}}', dateText(bestBefore, arabic))}</span>
+          {remaining && <b>{remaining}</b>}
+        </p>
+      )}
       {!released && ['awaiting_review', 'hold'].includes(lot.state) && (
         <button className="w-secondary" onClick={() => void navigate(`/review/${lot.id}`)}>
           {w('reviewPack')}
         </button>
       )}
-      {showing ? (
+      {note && (
+        <p className="b-saved-note" role="status">
+          {note}
+        </p>
+      )}
+      {left > 0 && (
+        <fieldset className={`b-reasons ${allowed.length === 1 ? 'b-reasons-one' : ''}`}>
+          <legend>{w('jarsOutTitle')}</legend>
+          {allowed.map((r) => {
+            const Icon = reasonIcons[r];
+            return (
+              <button
+                key={r}
+                type="button"
+                aria-pressed={why === r}
+                onClick={() => {
+                  setNote('');
+                  setWhy(why === r ? null : r);
+                }}
+              >
+                <Icon size={22} aria-hidden="true" />
+                {w(`out_${r}` as WorkerWord)}
+              </button>
+            );
+          })}
+        </fieldset>
+      )}
+      {why && (
         <JarsOut
           data={data}
           identity={identity}
           refresh={refresh}
           lot={lot}
-          toPeople={released && when !== 'expired'}
-          onDone={() => setShowing(false)}
+          why={why}
+          onDone={(count) => {
+            setWhy(null);
+            if (count)
+              setNote(
+                w('jarsChanged')
+                  .replace('{{count}}', String(count))
+                  .replace('{{left}}', String(Math.max(0, left - count))),
+              );
+          }}
         />
-      ) : (
-        <button className="w-secondary" onClick={() => setShowing(true)}>
-          {w('jarsOut')}
-        </button>
       )}
     </section>
   );
+}
+
+function timeLeftText(iso: string, w: (key: WorkerWord) => string, now = Date.now()) {
+  const days = Math.floor((Date.parse(iso) - now) / 86400000);
+  if (days < 0) return '';
+  if (days < 60) return w('daysLeft').replace('{{days}}', String(days));
+  return w('monthsLeft').replace('{{months}}', String(Math.floor(days / 30)));
 }
 
 function JarsOut({
@@ -174,15 +253,15 @@ function JarsOut({
   identity,
   refresh,
   lot,
-  toPeople,
+  why,
   onDone,
-}: BatchProps & { lot: Lot; toPeople: boolean; onDone: () => void }) {
+}: BatchProps & { lot: Lot; why: Reason; onDone: (count?: number) => void }) {
   const { w } = useWorkerText();
-  const [why, setWhy] = useState<Reason | null>(toPeople ? null : 'damaged');
-  const [count, setCount] = useState<number | undefined>();
-  const { busy, error, run } = useRun();
   const left = lot.available ?? 0;
+  const [count, setCount] = useState<number | undefined>(1);
+  const { busy, error, run } = useRun();
   const valid = count !== undefined && Number.isInteger(count) && count > 0 && count <= left;
+  const set = (value: number) => setCount(Math.min(left, Math.max(1, value)));
   async function save() {
     const ok = await run(async () =>
       refresh(
@@ -195,42 +274,59 @@ function JarsOut({
         }),
       ),
     );
-    if (ok) onDone();
+    if (ok) onDone(count);
   }
   return (
     <div className="b-form">
-      <fieldset className="b-fix">
-        <legend>{w('whyOut')}</legend>
-        <div className="b-chips">
-          {/* Jars waiting for review or past their date can only be written off, never handed out. */}
-          {reasons
-            .filter((r) => toPeople || r === 'damaged')
-            .map((r) => (
-              <button key={r} type="button" aria-pressed={why === r} onClick={() => setWhy(r)}>
-                {w(`out_${r}` as WorkerWord)}
-              </button>
-            ))}
+      <div>
+        <label className="b-stepper-label" htmlFor={`jars-${lot.id}`}>
+          {w('outCount').replace('{{why}}', w(`out_${why}` as WorkerWord))}
+        </label>
+        <div className="b-stepper">
+          <button
+            type="button"
+            aria-label={w('oneLess')}
+            disabled={!count || count <= 1}
+            onClick={() => set((count ?? 1) - 1)}
+          >
+            <Minus size={24} />
+          </button>
+          <input
+            id={`jars-${lot.id}`}
+            aria-label={w('howManyJars')}
+            inputMode="numeric"
+            value={count ?? ''}
+            aria-invalid={count !== undefined && !valid}
+            onChange={(e) => {
+              const digits = e.target.value.replace(/\D/g, '');
+              setCount(digits ? Number(digits) : undefined);
+            }}
+          />
+          <button
+            type="button"
+            aria-label={w('oneMore')}
+            disabled={(count ?? 0) >= left}
+            onClick={() => set((count ?? 0) + 1)}
+          >
+            <Plus size={24} />
+          </button>
         </div>
-      </fieldset>
-      <NumberInput
-        label={w('howManyJars')}
-        value={count}
-        onChange={setCount}
-        autoFocus={false}
-        warn={count !== undefined && count > left}
-        suggestion={left}
-        suggestionLabel={w('allJars').replace('{{count}}', String(left))}
-      />
+        {left > 1 && (
+          <button type="button" className="b-all" onClick={() => setCount(left)}>
+            {w('allJars').replace('{{count}}', String(left))}
+          </button>
+        )}
+      </div>
       {error && (
         <p className="w-error" role="alert">
           {error}
         </p>
       )}
       <div className="b-buttons">
-        <button className="w-primary" disabled={busy || !why || !valid} onClick={() => void save()}>
+        <button className="w-primary" disabled={busy || !valid} onClick={() => void save()}>
           {w('saveJarsOut')}
         </button>
-        <button className="w-secondary" disabled={busy} onClick={onDone}>
+        <button className="w-secondary" disabled={busy} onClick={() => onDone()}>
           {w('cancel')}
         </button>
       </div>

@@ -1,5 +1,6 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Check, Plus } from 'lucide-react';
+import { itemName, materialReceipt, materialStock, type MaterialItem, type MaterialKind } from '../lib/materials';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { saveAction, type Snapshot } from '../lib/data';
 import type { Identity } from '../lib/domain';
@@ -7,6 +8,8 @@ import { saveFileRegistry } from '../testing/file-backend';
 import { useText } from '../simple/text';
 import { useWorkerText } from './copy';
 import { parseTypedNumber } from '../lib/format';
+import { materialIcon } from './materialIcons';
+import { unitText } from './model';
 
 export function Preparation({
   data,
@@ -17,7 +20,7 @@ export function Preparation({
   identity: Identity;
   refresh: () => Promise<Snapshot | undefined>;
 }) {
-  const { w } = useWorkerText();
+  const { w, arabic } = useWorkerText();
   const { error: errorText } = useText();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -25,21 +28,57 @@ export function Preparation({
   const destination = params.get('return');
   // Only return to an internal worker task, never a URL supplied by an external query string.
   const returnTo =
-    destination && /^\/(task\/|batch\/|receive(\?|$))/.test(destination) ? destination : undefined;
+    destination && /^\/(task\/|batch\/|stock$|receive(\?|$))/.test(destination) ? destination : undefined;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
-  const [materialKind, setMaterialKind] = useState(
-    params.get('kind') === 'ingredient' ? 'ingredient' : 'packaging_material',
-  );
-  const [materialUnit, setMaterialUnit] = useState(materialKind === 'ingredient' ? 'kg' : 'unit');
+  const onlyIngredients = params.get('kind') === 'ingredient';
+  const stock = materialStock(data.lots, data.config).filter((s) => !onlyIngredients || s.item.kind === 'ingredient');
+  // The item tapped in the list, or 'other' for something not in it yet.
+  const [chosen, setChosen] = useState<string | undefined>(params.get('item') ?? undefined);
+  const [otherKind, setOtherKind] = useState<MaterialKind>(onlyIngredients ? 'ingredient' : 'container');
+  const [otherUnit, setOtherUnit] = useState<'kg' | 'L'>('kg');
+  const [added, setAdded] = useState('');
   const supplierId = useRef(crypto.randomUUID());
   const materialId = useRef<string | null>(null);
+  const picked = stock.find((s) => s.item.key === chosen)?.item;
+  // Tapping an item goes straight to typing how much: the box is below the list, so bring it into view.
+  const typing = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!chosen) return;
+    const box = chosen === 'other' ? document.querySelector<HTMLInputElement>('.m-other input') : typing.current;
+    box?.focus({ preventScroll: true });
+    box?.scrollIntoView({ block: 'center' });
+  }, [chosen]);
   const choose = (value: string) => {
     setSaved(false);
     setError('');
+    setAdded('');
     setParams({ section: value, ...(returnTo ? { return: returnTo } : {}) }, { replace: true });
   };
+  const pick = (key: string) => {
+    setChosen(key);
+    setError('');
+    setAdded('');
+    materialId.current = null;
+  };
+  const amountText = (value: number, unit: string) =>
+    `${new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 }).format(value)} ${unitText(unit, arabic, w('pieces'))}`;
+  /** What the "something else" form describes: a usual item typed by name, or a new one. */
+  function described(name: string): MaterialItem {
+    const known = stock.find((s) =>
+      [s.item.name.en, s.item.name.ar].some((n) => n.trim().toLocaleLowerCase() === name.toLocaleLowerCase()),
+    );
+    if (known) return known.item;
+    const unit = otherKind === 'ingredient' ? otherUnit : 'unit';
+    return {
+      key: `name:${name.toLocaleLowerCase()}`,
+      name: { en: name, ar: name },
+      kind: otherKind,
+      unit,
+      usual: false,
+    };
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -47,8 +86,10 @@ export function Preparation({
     const name = String(form.get('name') ?? '').trim();
     setBusy(true);
     setError('');
+    let item: MaterialItem | undefined;
+    let quantity = 0;
     try {
-      if (!name) throw new Error('positive_quantity');
+      if (section === 'supplier' ? !name : !picked && !name) throw new Error('positive_quantity');
       if (section === 'supplier') {
         if (
           data.suppliers.some(
@@ -65,18 +106,14 @@ export function Preparation({
           declarations: {},
         });
       } else {
-        const quantity = parseTypedNumber(String(form.get('quantity') ?? '')) ?? NaN;
+        quantity = parseTypedNumber(String(form.get('quantity') ?? '')) ?? NaN;
         if (!Number.isFinite(quantity) || quantity <= 0) {
           setError(w('invalid'));
           return;
         }
+        item = picked ?? described(name);
         if (!materialId.current)
-          materialId.current = await saveAction(identity, data.config, 'receipt', {
-            type: form.get('type'),
-            quantity,
-            unit: form.get('unit'),
-            facts: { name, ingredient_type: name },
-          });
+          materialId.current = await saveAction(identity, data.config, 'receipt', materialReceipt(item, quantity));
       }
       const result = await refresh();
       const visible =
@@ -85,7 +122,13 @@ export function Preparation({
           : result?.lots.some((l) => l.id === materialId.current);
       if (!visible) throw new Error('serverUnreachable');
       if (returnTo) void navigate(returnTo, { replace: true });
-      else setSaved(true);
+      else if (section === 'supplier') setSaved(true);
+      else {
+        // Several things often arrive together: stay on the list, ready for the next one.
+        setAdded(w('itemAdded').replace('{{value}}', `${amountText(quantity, item!.unit)} ${itemName(item!, arabic)}`));
+        setChosen(undefined);
+        materialId.current = null;
+      }
     } catch (e) {
       setError(errorText(e instanceof Error ? e.message : 'error'));
     } finally {
@@ -99,8 +142,8 @@ export function Preparation({
         <ArrowLeft size={20} />
         {w('back')}
       </button>
-      <h1>{w('prepare')}</h1>
-      <p className="w-subtitle">{w('prepareNote')}</p>
+      <h1>{section === 'materials' ? w('recordMaterials') : w('prepare')}</h1>
+      <p className="w-subtitle">{section === 'materials' ? w('materialsNote') : w('prepareNote')}</p>
       <div className="w-tabs" aria-label={w('prepare')}>
         <button aria-pressed={section === 'supplier'} onClick={() => choose('supplier')}>
           {w('suppliers')}
@@ -109,7 +152,134 @@ export function Preparation({
           {w('materials')}
         </button>
       </div>
-      {saved ? (
+      {section === 'materials' ? (
+        <form className="w-card w-form m-form" onSubmit={(event) => void submit(event)} key={section}>
+          <h2>{w('tapWhatArrived')}</h2>
+          {(['ingredient', 'packing'] as const).map((group) => {
+            const items = stock.filter((s) => (group === 'ingredient') === (s.item.kind === 'ingredient'));
+            if (!items.length) return null;
+            return (
+              <fieldset key={group} className="m-group">
+                <legend>{w(group === 'ingredient' ? 'ingredientsGroup' : 'packingGroup')}</legend>
+                <div className="m-items">
+                  {items.map(({ item, available }) => {
+                    const Icon = materialIcon(item);
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        className="m-item"
+                        aria-pressed={chosen === item.key}
+                        onClick={() => pick(item.key)}
+                      >
+                        <span className={`m-item-icon m-${item.kind}`} aria-hidden="true">
+                          <Icon size={22} />
+                        </span>
+                        <span className="m-item-text">
+                          <b>{itemName(item, arabic)}</b>
+                          <small>
+                            {available > 0
+                              ? w('inStockAmount').replace('{{value}}', amountText(available, item.unit))
+                              : w('noneInStock')}
+                          </small>
+                        </span>
+                        {chosen === item.key && <Check className="m-item-tick" size={18} aria-hidden="true" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            );
+          })}
+          <button
+            type="button"
+            className="m-item m-item-other"
+            aria-pressed={chosen === 'other'}
+            onClick={() => pick('other')}
+          >
+            <span className="m-item-icon" aria-hidden="true">
+              <Plus size={22} />
+            </span>
+            <span className="m-item-text">
+              <b>{w('somethingElse')}</b>
+            </span>
+          </button>
+          {chosen === 'other' && (
+            <div className="m-other">
+              <label>
+                {w('newItemName')}
+                <input name="name" required maxLength={100} autoComplete="off" dir="auto" />
+              </label>
+              <fieldset className="m-kinds">
+                <legend>{w('whatIsIt')}</legend>
+                {(onlyIngredients ? (['ingredient'] as const) : (['ingredient', 'container', 'supply'] as const)).map(
+                  (kind) => (
+                    <button
+                      key={kind}
+                      type="button"
+                      aria-pressed={otherKind === kind}
+                      onClick={() => setOtherKind(kind)}
+                    >
+                      {w(
+                        kind === 'ingredient'
+                          ? 'kindIngredient'
+                          : kind === 'container'
+                            ? 'kindContainer'
+                            : 'kindSupply',
+                      )}
+                    </button>
+                  ),
+                )}
+              </fieldset>
+              {otherKind === 'ingredient' && (
+                <label>
+                  {w('unit')}
+                  <select value={otherUnit} onChange={(event) => setOtherUnit(event.target.value as 'kg' | 'L')}>
+                    <option value="kg">{unitText('kg', arabic, '')}</option>
+                    <option value="L">{unitText('L', arabic, '')}</option>
+                  </select>
+                </label>
+              )}
+            </div>
+          )}
+          {(picked || chosen === 'other') && (
+            <label className="m-amount">
+              {w('howMuchArrived')}
+              <span className="m-amount-field">
+                <input
+                  name="quantity"
+                  required
+                  type="text"
+                  inputMode="decimal"
+                  dir="ltr"
+                  autoComplete="off"
+                  ref={typing}
+                />
+                <span>
+                  {unitText(picked?.unit ?? (otherKind === 'ingredient' ? otherUnit : 'unit'), arabic, w('pieces'))}
+                </span>
+              </span>
+            </label>
+          )}
+          {added && (
+            <p className="b-saved-note" role="status">
+              <Check size={18} aria-hidden="true" />
+              {added}
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="w-error">
+              {error}
+            </p>
+          )}
+          {(picked || chosen === 'other') && (
+            <button className="w-primary" disabled={busy}>
+              <Plus size={20} />
+              {busy ? w('saving') : returnTo ? w('returnTask') : w('save')}
+            </button>
+          )}
+        </form>
+      ) : saved ? (
         <section className="w-card w-empty" role="status">
           <Check size={36} />
           <h2>{w('saved')}</h2>
@@ -117,11 +287,10 @@ export function Preparation({
             className="w-primary"
             onClick={() => {
               supplierId.current = crypto.randomUUID();
-              materialId.current = null;
               setSaved(false);
             }}
           >
-            {section === 'supplier' ? w('addSupplier') : w('addMaterial')}
+            {w('addSupplier')}
           </button>
           <button className="w-secondary" onClick={() => void navigate('/today')}>
             {w('home')}
@@ -129,48 +298,11 @@ export function Preparation({
         </section>
       ) : (
         <form className="w-card w-form" onSubmit={(event) => void submit(event)} key={section}>
-          <h2>{section === 'supplier' ? w('addSupplier') : w('addMaterial')}</h2>
+          <h2>{w('addSupplier')}</h2>
           <label>
-            {section === 'supplier' ? w('supplierName') : w('materialName')}
+            {w('supplierName')}
             <input name="name" required maxLength={100} autoComplete="off" dir="auto" />
           </label>
-          {section !== 'supplier' && (
-            <>
-              <label>
-                {w('materialKind')}
-                <select
-                  name="type"
-                  value={materialKind}
-                  onChange={(event) => {
-                    setMaterialKind(event.target.value);
-                    setMaterialUnit(event.target.value === 'packaging_material' ? 'unit' : 'kg');
-                  }}
-                >
-                  <option value="packaging_material">{w('packagingMaterial')}</option>
-                  <option value="ingredient">{w('ingredient')}</option>
-                </select>
-              </label>
-              <div className="w-form-row">
-                <label>
-                  {w('amount')}
-                  <input name="quantity" required type="text" inputMode="decimal" dir="ltr" autoComplete="off" />
-                </label>
-                <label>
-                  {w('unit')}
-                  <select name="unit" value={materialUnit} onChange={(event) => setMaterialUnit(event.target.value)}>
-                    {materialKind === 'packaging_material' ? (
-                      <option value="unit">{w('units')}</option>
-                    ) : (
-                      <>
-                        <option value="kg">kg</option>
-                        <option value="L">L</option>
-                      </>
-                    )}
-                  </select>
-                </label>
-              </div>
-            </>
-          )}
           {error && (
             <p role="alert" className="w-error">
               {error}
@@ -182,10 +314,10 @@ export function Preparation({
           </button>
         </form>
       )}
-      <section className="w-section">
-        <h2>{section === 'supplier' ? w('suppliers') : w('materials')}</h2>
-        {section === 'supplier' ? (
-          data.suppliers.length ? (
+      {section === 'supplier' && (
+        <section className="w-section">
+          <h2>{w('suppliers')}</h2>
+          {data.suppliers.length ? (
             <ul className="w-plain-list">
               {data.suppliers.map((s) => (
                 <li key={s.id}>{s.name}</li>
@@ -193,24 +325,9 @@ export function Preparation({
             </ul>
           ) : (
             <p>{w('noSupplier')}</p>
-          )
-        ) : data.lots.filter((l) => ['ingredient', 'packaging_material'].includes(l.type)).length ? (
-          <ul className="w-plain-list">
-            {data.lots
-              .filter((l) => ['ingredient', 'packaging_material'].includes(l.type))
-              .map((l) => (
-                <li key={l.id}>
-                  {String(l.facts.name ?? w('materials'))}
-                  <span>
-                    {l.available} {l.unit}
-                  </span>
-                </li>
-              ))}
-          </ul>
-        ) : (
-          <p>{w('noMaterials')}</p>
-        )}
-      </section>
+          )}
+        </section>
+      )}
     </main>
   );
 }

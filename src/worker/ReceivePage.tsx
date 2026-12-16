@@ -12,12 +12,13 @@ import { receiptPayload, rememberedEquipment, suggestDecision } from '../simple/
 import { Problem, isQuick } from '../simple/flow';
 import { Reading, implausible, wheySuppliers } from '../simple/receive';
 import { Choices, NumberInput, QuestionInput, UsualList, useAnswers } from '../simple/ui';
-import { useNames, useSimple } from '../simple/context';
+import { useSimple } from '../simple/context';
 import { canReceiveWhey } from '../simple/access';
 import { useText } from '../simple/text';
 import { useWorkerText } from './copy';
 import { WorkSummary } from './WorkDetail';
 import { useRun, type BatchProps } from './batch/CheckCard';
+import { useWorkerNames } from './status';
 import './batch/batch.css';
 
 /** Only internal batch pages may be returned to (never a URL from the query string). */
@@ -121,7 +122,9 @@ function ReceiveForm({
   const other = asked.filter((q) => !isQuick(q));
   const usual = resolved.usual.map((u) => u.question).filter((q) => !fresh.includes(q.key));
   const readingLabel = (rule: ReceptionMeasurement) =>
-    rule.key === 'ph' ? 'pH' : t(rule.key === 'reception_temperature' ? 'temperature' : rule.key, { ns: 'translation' });
+    rule.key === 'ph'
+      ? 'pH'
+      : t(rule.key === 'reception_temperature' ? 'temperature' : rule.key, { ns: 'translation' });
   const questionReady = [...questions.filter((q) => fresh.includes(q.key)), ...asked, ...usual].every(
     (q) =>
       (!q.required || (answers[q.key] !== undefined && answers[q.key] !== '')) && !numberProblem(q, answers[q.key]),
@@ -156,7 +159,11 @@ function ReceiveForm({
       // Within every limit: ready to use without anyone deciding (D2). The record says it was automatic.
       if (lot) {
         const config = lotConfig(after, lot);
-        const suggestion = suggestDecision(lot, config.definition.reception_measurements ?? [], config.definition.whey_max_age_hours);
+        const suggestion = suggestDecision(
+          lot,
+          config.definition.reception_measurements ?? [],
+          config.definition.whey_max_age_hours,
+        );
         if (suggestion.outcome === 'accepted')
           await refresh(
             await saveAction(identity, config, 'testing_review', {
@@ -272,25 +279,25 @@ function ReceiveForm({
 }
 
 /** What happened to a delivery: ready to use, not used, or the one question for whey outside the limits. */
-export function WheyOutcome({
-  data,
-  identity,
-  refresh,
-  lot,
-  returnTo,
-}: BatchProps & { lot: Lot; returnTo?: string }) {
+export function WheyOutcome({ data, identity, refresh, lot, returnTo }: BatchProps & { lot: Lot; returnTo?: string }) {
   const { w } = useWorkerText();
   const { t } = useText();
-  const name = useNames();
+  const name = useWorkerNames();
   const navigate = useNavigate();
   const config = lotConfig(data, lot);
-  const suggestion = suggestDecision(lot, config.definition.reception_measurements ?? [], config.definition.whey_max_age_hours);
+  const suggestion = suggestDecision(
+    lot,
+    config.definition.reception_measurements ?? [],
+    config.definition.whey_max_age_hours,
+  );
   const [choice, setChoice] = useState<'accepted' | 'rejected' | ''>('');
   const [reason, setReason] = useState('');
   const { busy, error, run } = useRun();
   const undecided = ['received', 'hold'].includes(lot.state);
   const issueText = (issue: (typeof suggestion.issues)[number]) => {
-    const rule = (config.definition.reception_measurements ?? []).find((r) => r.key === (issue.measurement ?? issue.key));
+    const rule = (config.definition.reception_measurements ?? []).find(
+      (r) => r.key === (issue.measurement ?? issue.key),
+    );
     const label = (issue.measurement ?? issue.key) === 'ph' ? 'pH' : w('temperature');
     if (issue.key === 'not_measured') return t('issue_not_measured', { name: label });
     if (issue.value === undefined) return t('issue_' + issue.key);

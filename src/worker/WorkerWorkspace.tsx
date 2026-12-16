@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
@@ -13,6 +13,7 @@ import {
   Package,
   Plus,
   Search,
+  TriangleAlert,
   UserRound,
 } from 'lucide-react';
 import { useIdentity, useSession } from '../session/SessionProvider';
@@ -20,7 +21,7 @@ import { useWorkspaceData } from '../app/WorkspaceData';
 import { ConnectionStatus } from '../app/ConnectionStatus';
 import { useSyncStatus } from '../app/use-status';
 import { Sheet } from '../components/ui/sheet';
-import { SimpleContext, useNames } from '../simple/context';
+import { SimpleContext } from '../simple/context';
 import { mergeSettings, defaultSettings } from '../simple/settings';
 import { Receive } from '../simple/receive';
 import { AddInput, Check as RecordCheck, MoveStage, StartBatch } from '../simple/production';
@@ -43,6 +44,7 @@ import { phaseSummaries } from './batch/phases';
 import { useWorkerText } from './copy';
 import { dateText, jobWord, lotStatus, nextJob, taskPath, waitingOnTime } from './model';
 import '../simple/simple.css';
+import { StatusChip, fixableProblems, phaseIcon, problemOf, statusOf, useWorkerNames } from './status';
 import './worker.css';
 
 const settings = mergeSettings(defaultSettings, {
@@ -414,49 +416,64 @@ function Missing({ refresh }: { refresh: () => Promise<Snapshot | undefined> }) 
 
 function LotRow({ data, lot }: { data: Snapshot; lot: Lot }) {
   const { w, arabic } = useWorkerText();
-  const name = useNames();
+  const name = useWorkerNames();
   const navigate = useNavigate();
   const Icon = lot.type === 'batch' ? CookingPot : lot.type === 'whey' ? Milk : Package;
+  const status = statusOf(data, lot, w, arabic);
   return (
     <button className="w-lot-row" onClick={() => void navigate(`/work/${lot.id}`)}>
-      <span className="w-lot-icon">
+      <span className={`w-lot-icon w-tone-${status.tone}`}>
         <Icon size={24} />
       </span>
       <span className="w-row-content">
-        <strong>{typeof lot.facts.name === 'string' && lot.facts.name ? lot.facts.name : name(lot)}</strong>
-        <span>{lotStatus(data, lot, arabic, w)}</span>
+        <strong>{name(lot)}</strong>
+        <StatusChip status={status} />
       </span>
       <ChevronRight className="s-flip" size={21} />
     </button>
   );
 }
 
-/** A batch under way: its name and its four stages at a glance, opening on the stage it is at. */
+/** A batch under way: its stage as a picture in a ring that fills with the days, and what it needs. */
 function BatchRow({ data, lot }: { data: Snapshot; lot: Lot }) {
   const { w, arabic } = useWorkerText();
-  const name = useNames();
+  const name = useWorkerNames();
   const navigate = useNavigate();
   const summaries = phaseSummaries(data, lot);
-  const current = summaries.find((s) => s.status === 'current');
-  const label = (s: (typeof summaries)[number]) => (arabic ? s.phase.label.ar : s.phase.label.en);
+  const index = Math.max(
+    0,
+    summaries.findIndex((s) => s.status === 'current'),
+  );
+  const current = summaries[index];
+  const problem = problemOf(data, lot, w, arabic);
+  const StageIcon = phaseIcon(current?.phase, index);
+  const days = current && 'days' in current && current.days ? current : undefined;
+  // How far along: the days of a long stage, otherwise the share of stages done.
+  const progress = days?.day && days.days ? Math.min(1, days.day / days.days) : (index + 0.5) / summaries.length;
+  const label = current ? (arabic ? current.phase.label.ar : current.phase.label.en) : '';
   return (
-    <button className="w-lot-row" onClick={() => void navigate(`/batch/${lot.id}`)}>
-      <span className="w-lot-icon">
-        <CookingPot size={24} />
+    <button
+      className="w-lot-row"
+      onClick={() => void navigate(problem?.phase ? `/batch/${lot.id}/${problem.phase.key}` : `/batch/${lot.id}`)}
+    >
+      <span
+        className={`w-ring ${problem ? 'w-ring-bad' : ''}`}
+        style={{ '--p': Math.round(progress * 100) } as CSSProperties}
+        aria-hidden="true"
+      >
+        <span>
+          <StageIcon size={24} />
+        </span>
       </span>
       <span className="w-row-content">
-        <strong>{typeof lot.facts.name === 'string' && lot.facts.name ? lot.facts.name : name(lot)}</strong>
+        <strong>{name(lot)}</strong>
         <span>
-          {current ? label(current) : lotStatus(data, lot, arabic, w)}
-          {current && 'day' in current && current.day !== undefined && current.days
-            ? ` · ${w('dayOf2').replace('{{day}}', String(current.day)).replace('{{days}}', String(current.days))}`
+          {label}
+          {days?.day !== undefined && days.days
+            ? ` · ${w('dayOf2').replace('{{day}}', String(days.day)).replace('{{days}}', String(days.days))}`
             : ''}
         </span>
-        <span className="w-ministeps" aria-hidden="true">
-          {summaries.map((s) => (
-            <i key={s.phase.key} className={`w-ministep-${s.status}${s.problems ? ' w-ministep-problem' : ''}`} />
-          ))}
-        </span>
+        {problem && <StatusChip status={{ tone: 'bad', Icon: TriangleAlert, text: problem.text }} />}
       </span>
       <ChevronRight className="s-flip" size={21} />
     </button>
@@ -465,7 +482,7 @@ function BatchRow({ data, lot }: { data: Snapshot; lot: Lot }) {
 
 function Today({ data, username }: { data: Snapshot; username: string }) {
   const { w, arabic } = useWorkerText();
-  const name = useNames();
+  const name = useWorkerNames();
   const navigate = useNavigate();
   const sorted = [...data.lots].sort((a, b) => a.observed_at.localeCompare(b.observed_at));
   const next = sorted
@@ -475,6 +492,57 @@ function Today({ data, username }: { data: Snapshot; username: string }) {
   const hero = next[0];
   // Batches under way, including the ones simply waiting for fermentation or drying to finish.
   const underWay = sorted.filter((lot) => lot.type === 'batch' && ['draft', 'in_production'].includes(lot.state));
+  // What needs fixing comes first: batches and jars with an open problem, oldest first.
+  const broken = sorted.filter(
+    (lot) => ['batch', 'packaging'].includes(lot.type) && !lot.facts.abandoned && fixableProblems(data, lot.id).length,
+  );
+  const fix = broken.find((lot) => lot.type === 'batch');
+  const fixing = fix ? problemOf(data, fix, w, arabic) : undefined;
+  const deciding = sorted.filter((lot) => lot.type === 'whey' && ['received', 'hold'].includes(lot.state));
+  // Other waiting jobs: not the batches listed with their stages, and not the "next" job when it is shown on its own.
+  const others = next.filter((item, i) => (i > 0 || !!fix) && !underWay.includes(item.lot));
+  const jars = data.lots
+    .filter(
+      (l) =>
+        l.type === 'packaging' &&
+        !['rejected', 'closed', 'recalled', 'withdrawn'].includes(l.state) &&
+        (!l.expires_at || Date.parse(l.expires_at) > Date.now()),
+    )
+    .reduce((sum, l) => sum + Math.max(0, l.available ?? 0), 0);
+  const tiles = [
+    {
+      key: 'fix',
+      count: broken.length,
+      tone: 'bad',
+      Icon: TriangleAlert,
+      what: w('needsFixing'),
+      go: () => fix && void navigate(fixing?.phase ? `/batch/${fix.id}/${fixing.phase.key}` : `/batch/${fix.id}`),
+    },
+    {
+      key: 'whey',
+      count: deciding.length,
+      tone: 'warn',
+      Icon: Milk,
+      what: w('tileWhey'),
+      go: () => deciding[0] && void navigate(`/whey/${deciding[0].id}`),
+    },
+    {
+      key: 'batches',
+      count: underWay.length,
+      tone: 'go',
+      Icon: CookingPot,
+      what: w('tileBatches'),
+      go: () => document.getElementById('today-batches')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+    },
+    {
+      key: 'jars',
+      count: jars,
+      tone: 'ok',
+      Icon: Package,
+      what: w('jarsInStock'),
+      go: () => void navigate('/stock'),
+    },
+  ] as const;
   // Packing is done on the batch's own page; sales are left out for now (project lead, D5).
   const actions = [
     { key: 'receive' as const, Icon: Milk, show: !!hero || !!review || underWay.length > 0, path: '/receive' },
@@ -489,7 +557,44 @@ function Today({ data, username }: { data: Snapshot; username: string }) {
         </p>
         <h1>{w('welcome')}</h1>
       </div>
-      {!data.suppliers.length ? (
+      {data.lots.length > 0 && (
+        <section className="w-tiles" aria-label={w('glance')}>
+          {tiles.map(({ key, count, tone, Icon, what, go }) => (
+            <button
+              key={key}
+              className={`w-tile ${count ? (tone === 'go' ? '' : `w-tile-${tone}`) : 'w-tile-zero'}`}
+              disabled={!count}
+              onClick={go}
+            >
+              <span className="w-tile-top">
+                <span className="w-tile-num">{count}</span>
+                <Icon size={24} aria-hidden="true" />
+              </span>
+              <span className="w-tile-what">{what}</span>
+            </button>
+          ))}
+        </section>
+      )}
+      {fix && fixing ? (
+        <section className="w-fix" aria-labelledby="today-fix">
+          <span className="w-fix-icon" aria-hidden="true">
+            <TriangleAlert size={28} />
+          </span>
+          <div>
+            <p className="w-eyebrow">{w('needsFixing')}</p>
+            <h2 id="today-fix">{name(fix)}</h2>
+            <p>{fixing.text}</p>
+            <p>{w('fixThen')}</p>
+            <button
+              className="w-primary"
+              onClick={() => void navigate(fixing.phase ? `/batch/${fix.id}/${fixing.phase.key}` : `/batch/${fix.id}`)}
+            >
+              {w('fixIt')}
+              <ArrowRight className="s-flip" size={21} />
+            </button>
+          </div>
+        </section>
+      ) : !data.suppliers.length ? (
         <section className="w-hero">
           <span className="w-hero-icon">
             <Milk size={32} />
@@ -497,10 +602,7 @@ function Today({ data, username }: { data: Snapshot; username: string }) {
           <p className="w-eyebrow">{w('receive')}</p>
           <h2>{w('setupNeeded')}</h2>
           <p>{w('setupNote')}</p>
-          <button
-            className="w-primary"
-            onClick={() => void navigate('/prepare?section=supplier&return=%2Freceive')}
-          >
+          <button className="w-primary" onClick={() => void navigate('/prepare?section=supplier&return=%2Freceive')}>
             <Plus size={21} />
             {w('addSupplier')}
           </button>
@@ -554,7 +656,7 @@ function Today({ data, username }: { data: Snapshot; username: string }) {
         </section>
       )}
       {underWay.length > 0 && (
-        <section className="w-section">
+        <section className="w-section" id="today-batches">
           <h2>{w('batchesUnderWay')}</h2>
           <div className="w-list">
             {underWay.map((lot) => (
@@ -563,11 +665,11 @@ function Today({ data, username }: { data: Snapshot; username: string }) {
           </div>
         </section>
       )}
-      {next.length > 1 && (
+      {others.length > 0 && (
         <section className="w-section">
           <h2>{w('jobs')}</h2>
           <div className="w-list">
-            {next.slice(1, 4).map(({ lot }) => (
+            {others.slice(0, 3).map(({ lot }) => (
               <LotRow key={lot.id} data={data} lot={lot} />
             ))}
           </div>
@@ -601,7 +703,7 @@ function WorkList({ data }: { data: Snapshot }) {
   const [query, setQuery] = useState('');
   const filter = params.get('type') ?? 'all';
   const navigate = useNavigate();
-  const name = useNames();
+  const name = useWorkerNames();
   const items = data.lots
     .filter(
       (lot) =>

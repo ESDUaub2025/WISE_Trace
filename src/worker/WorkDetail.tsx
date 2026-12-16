@@ -6,11 +6,12 @@ import type { Identity, Lot } from '../lib/domain';
 import { saveAction, type Snapshot } from '../lib/data';
 import { lotConfig } from '../lib/schedules';
 import { measurementUnit } from '../lib/receipts';
-import { useNames } from '../simple/context';
+
 import { useText } from '../simple/text';
 import { suggestDecision } from '../simple/payloads';
 import { Step, Done } from '../simple/ui';
 import { useWorkerText, type WorkerWord } from './copy';
+import { useWorkerNames } from './status';
 import {
   dateText,
   evidenceText,
@@ -194,7 +195,11 @@ function History({ data, lot }: { data: Snapshot; lot: Lot }) {
       at: move.observed_at,
       by: move.author_id,
       title: w('jarsOut'),
-      lines: [w('wentOut').replace('{{count}}', String(-Number(move.quantity))).replace('{{why}}', why)],
+      lines: [
+        w('wentOut')
+          .replace('{{count}}', String(-Number(move.quantity)))
+          .replace('{{why}}', why),
+      ],
     });
   }
   // A failed check already appears as that check; only problems people wrote themselves are listed separately.
@@ -240,7 +245,7 @@ export function WorkDetail({
   refresh: () => Promise<Snapshot | undefined>;
 }) {
   const { w, arabic } = useWorkerText();
-  const name = useNames();
+  const name = useWorkerNames();
   const navigate = useNavigate();
   const job = nextJob(data, lot);
   const hasProblem = openProblems(data, lot.id).length > 0;
@@ -344,7 +349,7 @@ export function WorkDetail({
  */
 function Linked({ data, lot }: { data: Snapshot; lot: Lot }) {
   const { w, arabic } = useWorkerText();
-  const name = useNames();
+  const name = useWorkerNames();
   const navigate = useNavigate();
   const find = (id: string) => data.lots.find((l) => l.id === id);
   const label = (l: Lot) =>
@@ -587,7 +592,7 @@ export function Problem({ data, lot, identity, refresh, onClose }: RecordScreen)
 /** Ends a batch that cannot be finished (PRD FR-BAT-10). Its inputs stay consumed and count as a loss. */
 export function StopBatch({ data, lot, identity, refresh, onClose }: RecordScreen) {
   const { w } = useWorkerText();
-  const name = useNames();
+  const name = useWorkerNames();
   const [reason, setReason] = useState('');
   const { busy, error, saved, run } = useSave(refresh);
   if (saved) return <Done title={w('stopSaved')} onHome={onClose} />;

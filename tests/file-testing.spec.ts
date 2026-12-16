@@ -75,7 +75,13 @@ const actions = (backend: ReturnType<typeof service>, action: string) =>
 /** Fills the one-page delivery form and saves it. Choices not named are answered with their first option. */
 async function receive(
   page: Page,
-  { navigate = true, amount = '120', ph = '5.2' as string | null, temperature = '6', age = /Within the last 6 hours/ } = {},
+  {
+    navigate = true,
+    amount = '120',
+    ph = '5.2' as string | null,
+    temperature = '6',
+    age = /Within the last 6 hours/,
+  } = {},
 ) {
   if (navigate) await page.goto('/wise-trace-test/#/receive');
   await expect(page.getByRole('heading', { name: 'Receive whey', level: 1 })).toBeVisible();
@@ -99,6 +105,14 @@ async function startBatch(page: Page, whey = '40', hygiene: 'all' | 'none' | num
   await page.getByRole('textbox', { name: /^Whey/ }).first().fill(whey);
   await page.getByRole('button', { name: 'Start batch' }).click();
   await expect(page).toHaveURL(/#\/batch\/(?!new)[\w-]+$/);
+}
+
+/** Records materials from the usual list on the prepare page: tap the item, type how much arrived, save. */
+async function addMaterial(page: Page, item: string | RegExp, amount: string, returning = false) {
+  await page.getByRole('button', { name: item }).click();
+  await page.getByLabel('How much arrived?').fill(amount);
+  await page.getByRole('button', { name: returning ? 'Save and return to the job' : 'Save', exact: true }).click();
+  if (!returning) await expect(page.getByRole('status').filter({ hasText: 'added.' })).toBeVisible();
 }
 
 /** Presses a page's finishing button, confirming an early or incomplete finish when asked, until the step is done. */
@@ -221,10 +235,14 @@ test('a batch goes from whey to packed pouches on its four stage pages', async (
   await finishPage(page, 'Ground and sieved');
   // Pack: no pouches yet, so add them and come straight back.
   await page.getByRole('button', { name: 'Add materials', exact: true }).click();
-  await page.getByLabel('What is the material called?').fill('Empty kraft pouches');
-  await page.getByLabel('Quantity', { exact: true }).fill('100');
-  await page.getByRole('button', { name: 'Save and return to the job' }).click();
+  await addMaterial(page, /^Bags/, '100', true);
   await expect(page).toHaveURL(new RegExp(`#/batch/${batch.id}`));
+  // A usual item is saved under its key and English name, whatever the phone's language.
+  expect(actions(backend, 'receipt').at(-1)!.payload).toMatchObject({
+    type: 'packaging_material',
+    unit: 'unit',
+    facts: { item: 'bags', name: 'Bags', container: true },
+  });
   await page.getByRole('radio', { name: 'Kraft', exact: true }).click();
   await page.getByRole('radio', { name: '500 g', exact: true }).click();
   await page.getByRole('textbox', { name: /^How many pouches/ }).fill('10');
@@ -250,13 +268,13 @@ test('a batch goes from whey to packed pouches on its four stage pages', async (
   await page.locator('.w-nav').getByRole('button', { name: 'Stock', exact: true }).click();
   await expect(page.locator('.b-stock-totals')).toContainText('14');
   // Oldest jars first.
-  await expect(page.locator('.b-stock-count strong')).toHaveText(['10', '4']);
-  const card = page.locator('.b-card').filter({ hasText: 'of 10 jars left' });
-  await card.getByRole('button', { name: 'Jars out' }).click();
+  await expect(page.locator('.b-stock-big > span')).toHaveText(['10', '4']);
+  const card = page.locator('.b-card').filter({ has: page.locator('.b-stock-big small', { hasText: '/ 10' }) });
   await card.getByRole('button', { name: 'Sold', exact: true }).click();
   await card.getByRole('textbox', { name: /^How many jars/ }).fill('3');
   await card.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(card.locator('.b-stock-count strong')).toHaveText('7');
+  await expect(card.locator('.b-stock-big > span')).toHaveText('7');
+  await expect(card.getByRole('status')).toHaveText('3 jars out. 7 left.');
   await expect(page.locator('.b-out-list')).toContainText('3 jars out: Sold');
   expect(actions(backend, 'movement')[0].payload).toMatchObject({ lot_id: packaging.id, type: 'sold', quantity: -3 });
   expect(actions(backend, 'sale')).toHaveLength(0);
@@ -301,7 +319,7 @@ test('mobile Arabic layout, plain history and account controls stay inside the w
   await page.screenshot({ path: 'out/worker-revamp/arabic-mobile.png', fullPage: true });
   // The batch page in Arabic: four steps in a row, nothing wider than the phone.
   await page.goto('/wise-trace-test/#/today');
-  await page.locator('.w-ministeps').first().click();
+  await page.locator('#today-batches .w-lot-row').first().click();
   await expect(page.locator('.b-step')).toHaveCount(4);
   expect(await fits()).toBe(true);
   await page.screenshot({ path: 'out/worker-revamp/arabic-batch.png', fullPage: true });
@@ -472,9 +490,9 @@ test('leaving an unsaved delivery asks first, keeps it on reload, and a left one
   await page.getByRole('button', { name: 'Leave job', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'My work', exact: true })).toBeVisible();
   // Nothing of the left delivery is kept, under any address.
-  expect(await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('wise-worker-draft')))).toEqual(
-    [],
-  );
+  expect(
+    await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('wise-worker-draft'))),
+  ).toEqual([]);
   await page.goto('/wise-trace-test/#/receive');
   await expect(box).toHaveValue('');
 });
@@ -567,15 +585,12 @@ test('fermentation shows its day, whey can be added along the way, and finishing
   await page.clock.setFixedTime(new Date(start.getTime() + 6.5 * 24 * 3600000));
   await page.goto('/wise-trace-test/#/today');
   await page.reload();
-  await expect(page.locator('.w-hero')).toContainText('Kishk');
+  await expect(page.locator('.w-hero')).toContainText('Batch 1');
   await page.locator('.w-hero .w-primary').click();
   await expect(page).toHaveURL(new RegExp(`#/batch/${batch.id}`));
 });
 
-test('leftover whey is finished, and packed pouches, batch and whey link to each other', async ({
-  page,
-  context,
-}) => {
+test('leftover whey is finished, and packed pouches, batch and whey link to each other', async ({ page, context }) => {
   test.setTimeout(150000);
   const backend = service();
   await backend.connect(context);
@@ -583,14 +598,12 @@ test('leftover whey is finished, and packed pouches, batch and whey link to each
   await addSupplier(page);
   await receive(page);
   await page.goto('/wise-trace-test/#/prepare?section=materials');
-  await page.getByLabel('What is the material called?').fill('Kraft pouches');
-  await page.getByLabel('Quantity', { exact: true }).fill('100');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Saved', exact: true })).toBeVisible();
+  await addMaterial(page, /^Bags/, '100');
   await startBatch(page);
   const whey = actions(backend, 'receipt')[0].id;
   const batch = actions(backend, 'batch')[0].id;
-  for (const step of ['Move to Ferment', 'Move to Dry', 'Move to Pack', 'Ground and sieved']) await finishPage(page, step);
+  for (const step of ['Move to Ferment', 'Move to Dry', 'Move to Pack', 'Ground and sieved'])
+    await finishPage(page, step);
   await page.getByRole('textbox', { name: /^How many pouches/ }).fill('10');
   for (const group of await page.locator('.b-card [role="radiogroup"]').all())
     if (!(await group.locator('[aria-checked="true"]').count())) await group.locator('[role="radio"]').first().click();
@@ -654,10 +667,7 @@ test('jars from a batch with an open problem wait for review, and enter stock on
   await addSupplier(page);
   await receive(page);
   await page.goto('/wise-trace-test/#/prepare?section=materials');
-  await page.getByLabel('What is the material called?').fill('Kraft pouches');
-  await page.getByLabel('Quantity', { exact: true }).fill('100');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Saved', exact: true })).toBeVisible();
+  await addMaterial(page, /^Bags/, '100');
   await startBatch(page);
   const batch = actions(backend, 'batch')[0].id;
   for (const step of ['Move to Ferment', 'Move to Dry']) await finishPage(page, step);
@@ -673,12 +683,17 @@ test('jars from a batch with an open problem wait for review, and enter stock on
   await expect(page.locator('.b-inputs').getByRole('button', { name: 'Review packed kishk' })).toBeVisible();
   const pack = actions(backend, 'packaging')[0].id;
   expect(actions(backend, 'testing_review').filter((r) => r.payload.lot_id === pack)).toHaveLength(0);
+  // Today leads with the problem in plain words, counted at the top, and opens the page where it is fixed.
+  await page.goto('/wise-trace-test/#/today');
+  await expect(page.locator('.w-fix')).toContainText('Batch 1');
+  await expect(page.locator('.w-fix')).toContainText('Drying inspection: 60 °C, safe 10–50 °C');
+  await expect(page.locator('.w-tile').filter({ hasText: 'Needs fixing' }).locator('.w-tile-num')).toHaveText('1');
+  await page.getByRole('button', { name: 'Fix it' }).click();
+  await expect(page).toHaveURL(new RegExp(`#/batch/${batch}/dry$`));
   // In stock but waiting: jars can only be written off, not handed out.
   await page.goto('/wise-trace-test/#/stock');
   const card = page.locator('.b-card').filter({ hasText: 'Waiting for review' });
-  await card.getByRole('button', { name: 'Jars out' }).click();
-  await expect(card.locator('.b-chips button')).toHaveText(['Damaged or lost']);
-  await card.getByRole('button', { name: 'Cancel' }).click();
+  await expect(card.locator('.b-reasons button')).toHaveText(['Damaged or lost']);
   // Fix the drying problem where it happened, then review the jars.
   await page.goto(`/wise-trace-test/#/batch/${batch}/dry`);
   await page.getByRole('button', { name: 'Moved it' }).click();
@@ -689,5 +704,72 @@ test('jars from a batch with an open problem wait for review, and enter stock on
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Decision saved' })).toBeVisible();
   await page.goto('/wise-trace-test/#/stock');
-  await expect(page.locator('.b-card').filter({ hasText: 'In stock' })).toBeVisible();
+  await expect(
+    page
+      .locator('.b-card')
+      .filter({ has: page.locator('.b-stock-big') })
+      .filter({ hasText: 'In stock' }),
+  ).toBeVisible();
+});
+
+test('usual materials are one tap to record, show on Stock, go into a batch, and can be counted again', async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(120000);
+  const backend = service();
+  await backend.connect(context);
+  await signIn(page, 'alice');
+  await addSupplier(page);
+  await receive(page);
+  await page.goto('/wise-trace-test/#/prepare?section=materials');
+  await addMaterial(page, /^Bulgur/, '25');
+  await addMaterial(page, /^Labels/, '200');
+  await expect(page.getByRole('button', { name: /^Bulgur/ })).toContainText('25 kg in stock');
+  // Something not in the list joins it.
+  await page.getByRole('button', { name: /^Something else/ }).click();
+  await page.getByLabel('What is it called?').fill('Lids');
+  await page.getByRole('button', { name: /^Other packing item/ }).click();
+  await page.getByLabel('How much arrived?').fill('50');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^Lids/ })).toContainText('50 pieces in stock');
+  expect(actions(backend, 'receipt').at(-1)!.payload).toMatchObject({
+    type: 'packaging_material',
+    facts: { name: 'Lids', container: false },
+  });
+  // A new batch lists the usual ingredients; salt is not in stock, so it is recorded from there and comes back.
+  await page.goto('/wise-trace-test/#/batch/new');
+  await page.getByRole('button', { name: 'Record Salt' }).click();
+  await expect(page.getByRole('button', { name: /^Salt/ })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByLabel('How much arrived?').fill('3');
+  await page.getByRole('button', { name: 'Save and return to the job' }).click();
+  await expect(page).toHaveURL(/#\/batch\/new/);
+  await page.getByRole('button', { name: 'All OK', exact: true }).click();
+  await page.getByRole('textbox', { name: /^Whey/ }).first().fill('40');
+  await page.getByRole('textbox', { name: /^Bulgur/ }).fill('10');
+  await page.getByRole('textbox', { name: /^Salt/ }).fill('1');
+  await page.getByRole('button', { name: 'Start batch' }).click();
+  await expect(page).toHaveURL(/#\/batch\/(?!new)[\w-]+$/);
+  expect(actions(backend, 'batch')[0].payload.allocations).toHaveLength(3);
+  // Stock shows what is left of each, and counting again lowers it from the oldest delivery.
+  await page.goto('/wise-trace-test/#/stock');
+  await expect(
+    page.locator('#stock-ingredients .m-row').filter({ hasText: 'Bulgur' }).locator('.m-row-amount b'),
+  ).toHaveText('15');
+  await expect(
+    page.locator('#stock-ingredients .m-row').filter({ hasText: 'Salt' }).locator('.m-row-amount b'),
+  ).toHaveText('2');
+  const labels = page.locator('#stock-packing .m-row').filter({ hasText: 'Labels' });
+  await labels.getByRole('button', { name: 'Count again: Labels' }).click();
+  await labels.getByLabel('How much is there now?').fill('180');
+  await labels.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(labels.getByRole('status')).toHaveText('Saved. 180 pieces left.');
+  await expect(labels.locator('.m-row-amount b')).toHaveText('180');
+  expect(actions(backend, 'material_disposition').at(-1)!.payload).toMatchObject({
+    kind: 'measurement_difference',
+    quantity: 20,
+    close_lot: false,
+  });
+  // Labels are never offered as what jars are packed in.
+  await expect(page.locator('#stock-packing .m-row').filter({ hasText: 'Empty jars' })).toContainText('None in stock');
 });

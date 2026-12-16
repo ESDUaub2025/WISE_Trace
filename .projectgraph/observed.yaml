@@ -3152,18 +3152,20 @@ nodes:
   artifacts:
   - tests/file-testing.spec.ts
   symbols:
+  - tests/file-testing.spec.ts::Envelope
   - tests/file-testing.spec.ts::Rec
   - tests/file-testing.spec.ts::RecordEntry
-  - tests/file-testing.spec.ts::accept
+  - tests/file-testing.spec.ts::actions
   - tests/file-testing.spec.ts::addSupplier
-  - tests/file-testing.spec.ts::all
   - tests/file-testing.spec.ts::connect
   - tests/file-testing.spec.ts::epoch
-  - tests/file-testing.spec.ts::inView
-  - tests/file-testing.spec.ts::out
+  - tests/file-testing.spec.ts::finishPage
+  - tests/file-testing.spec.ts::fits
   - tests/file-testing.spec.ts::receive
+  - tests/file-testing.spec.ts::recordsOf
   - tests/file-testing.spec.ts::service
   - tests/file-testing.spec.ts::signIn
+  - tests/file-testing.spec.ts::startBatch
   source: scanned
   confidence: medium
 - id: F_SRC_TESTING_EMPTY_WORKSPACE_TS
@@ -3183,9 +3185,11 @@ nodes:
   symbols:
   - src/testing/action-validation.test.ts::event
   - src/testing/action-validation.test.ts::finish
+  - src/testing/action-validation.test.ts::hygiene
   - src/testing/action-validation.test.ts::lost
   - src/testing/action-validation.test.ts::out
   - src/testing/action-validation.test.ts::pack
+  - src/testing/action-validation.test.ts::stagesUntil
   - src/testing/action-validation.test.ts::stop
   source: scanned
   confidence: medium
@@ -3197,7 +3201,9 @@ nodes:
   symbols:
   - src/testing/action-validation.ts::Stock
   - src/testing/action-validation.ts::applyAllocation
+  - src/testing/action-validation.ts::hasProblem
   - src/testing/action-validation.ts::mass
+  - src/testing/action-validation.ts::openProblem
   - src/testing/action-validation.ts::positive
   - src/testing/action-validation.ts::validateTestAction
   source: scanned
@@ -3255,6 +3261,7 @@ nodes:
   artifacts:
   - src/worker/WorkerWorkspace.tsx
   symbols:
+  - src/worker/WorkerWorkspace.tsx::BatchRow
   - src/worker/WorkerWorkspace.tsx::Help
   - src/worker/WorkerWorkspace.tsx::LotRow
   - src/worker/WorkerWorkspace.tsx::Missing
@@ -3350,6 +3357,118 @@ nodes:
   symbols:
   - src/worker/CloseLot.tsx::CloseLot
   - src/worker/CloseLot.tsx::save
+  source: scanned
+  confidence: medium
+- id: F_SRC_WORKER_RECEIVEPAGE_TSX
+  type: FILE
+  title: src/worker/ReceivePage.tsx
+  artifacts:
+  - src/worker/ReceivePage.tsx
+  symbols:
+  - src/worker/ReceivePage.tsx::ReceiveForm
+  - src/worker/ReceivePage.tsx::ReceivePage
+  - src/worker/ReceivePage.tsx::WheyOutcome
+  - src/worker/ReceivePage.tsx::decide
+  - src/worker/ReceivePage.tsx::next
+  - src/worker/ReceivePage.tsx::readingLabel
+  - src/worker/ReceivePage.tsx::safeReturn
+  - src/worker/ReceivePage.tsx::save
+  source: scanned
+  confidence: medium
+- id: F_SRC_WORKER_STOCKPAGE_TSX
+  type: FILE
+  title: src/worker/StockPage.tsx
+  artifacts:
+  - src/worker/StockPage.tsx
+  symbols:
+  - src/worker/StockPage.tsx::JarsOut
+  - src/worker/StockPage.tsx::Reason
+  - src/worker/StockPage.tsx::StockCard
+  - src/worker/StockPage.tsx::StockPage
+  - src/worker/StockPage.tsx::batchOf
+  - src/worker/StockPage.tsx::expiry
+  - src/worker/StockPage.tsx::save
+  - src/worker/StockPage.tsx::sizeOf
+  source: scanned
+  confidence: medium
+- id: F_SRC_WORKER_BATCH_BATCHPAGE_TSX
+  type: FILE
+  title: src/worker/batch/BatchPage.tsx
+  artifacts:
+  - src/worker/batch/BatchPage.tsx
+  symbols:
+  - src/worker/batch/BatchPage.tsx::BatchPage
+  - src/worker/batch/BatchPage.tsx::DayBar
+  - src/worker/batch/BatchPage.tsx::FinishBar
+  - src/worker/batch/BatchPage.tsx::Inputs
+  - src/worker/batch/BatchPage.tsx::Later
+  - src/worker/batch/BatchPage.tsx::NEW
+  - src/worker/batch/BatchPage.tsx::NewBatch
+  - src/worker/batch/BatchPage.tsx::PackForm
+  - src/worker/batch/BatchPage.tsx::PackPanel
+  - src/worker/batch/BatchPage.tsx::Phase
+  - src/worker/batch/BatchPage.tsx::StagePanel
+  - src/worker/batch/BatchPage.tsx::finish
+  - src/worker/batch/BatchPage.tsx::label
+  - src/worker/batch/BatchPage.tsx::names
+  - src/worker/batch/BatchPage.tsx::open
+  - src/worker/batch/BatchPage.tsx::pack
+  - src/worker/batch/BatchPage.tsx::start
+  source: scanned
+  confidence: medium
+- id: F_SRC_WORKER_BATCH_CHECKCARD_TSX
+  type: FILE
+  title: src/worker/batch/CheckCard.tsx
+  artifacts:
+  - src/worker/batch/CheckCard.tsx
+  symbols:
+  - src/worker/batch/CheckCard.tsx::BatchProps
+  - src/worker/batch/CheckCard.tsx::CheckCard
+  - src/worker/batch/CheckCard.tsx::CheckForm
+  - src/worker/batch/CheckCard.tsx::SavedRefresh
+  - src/worker/batch/CheckCard.tsx::record
+  - src/worker/batch/CheckCard.tsx::run
+  - src/worker/batch/CheckCard.tsx::useRun
+  source: scanned
+  confidence: medium
+- id: F_SRC_WORKER_BATCH_PHASES_TEST_TS
+  type: FILE
+  title: src/worker/batch/phases.test.ts
+  artifacts:
+  - src/worker/batch/phases.test.ts
+  symbols:
+  - src/worker/batch/phases.test.ts::batch
+  - src/worker/batch/phases.test.ts::check
+  - src/worker/batch/phases.test.ts::workspace
+  source: scanned
+  confidence: medium
+- id: F_SRC_WORKER_BATCH_PHASES_TS
+  type: FILE
+  title: src/worker/batch/phases.ts
+  artifacts:
+  - src/worker/batch/phases.ts
+  symbols:
+  - src/worker/batch/phases.ts::CheckState
+  - src/worker/batch/phases.ts::Phase
+  - src/worker/batch/phases.ts::PhaseStatus
+  - src/worker/batch/phases.ts::PhaseSummary
+  - src/worker/batch/phases.ts::Words
+  - src/worker/batch/phases.ts::batchPhases
+  - src/worker/batch/phases.ts::batchTotals
+  - src/worker/batch/phases.ts::byTime
+  - src/worker/batch/phases.ts::checkState
+  - src/worker/batch/phases.ts::finishCheck
+  - src/worker/batch/phases.ts::isCritical
+  - src/worker/batch/phases.ts::isPacked
+  - src/worker/batch/phases.ts::normal
+  - src/worker/batch/phases.ts::openProblems
+  - src/worker/batch/phases.ts::phaseCheckpoints
+  - src/worker/batch/phases.ts::phaseOf
+  - src/worker/batch/phases.ts::phaseSummaries
+  - src/worker/batch/phases.ts::recipeAmount
+  - src/worker/batch/phases.ts::round
+  - src/worker/batch/phases.ts::stageMovesToFinish
+  - src/worker/batch/phases.ts::time
   source: scanned
   confidence: medium
 edges:
@@ -5065,6 +5184,36 @@ edges:
     generator: projectgraph.imports.v1
 - from: CMP_SRC
   to: F_SRC_WORKER_CLOSELOT_TSX
+  type: CONTAINS
+  provenance:
+    generator: projectgraph.imports.v1
+- from: CMP_SRC
+  to: F_SRC_WORKER_RECEIVEPAGE_TSX
+  type: CONTAINS
+  provenance:
+    generator: projectgraph.imports.v1
+- from: CMP_SRC
+  to: F_SRC_WORKER_STOCKPAGE_TSX
+  type: CONTAINS
+  provenance:
+    generator: projectgraph.imports.v1
+- from: CMP_SRC
+  to: F_SRC_WORKER_BATCH_BATCHPAGE_TSX
+  type: CONTAINS
+  provenance:
+    generator: projectgraph.imports.v1
+- from: CMP_SRC
+  to: F_SRC_WORKER_BATCH_CHECKCARD_TSX
+  type: CONTAINS
+  provenance:
+    generator: projectgraph.imports.v1
+- from: CMP_SRC
+  to: F_SRC_WORKER_BATCH_PHASES_TEST_TS
+  type: CONTAINS
+  provenance:
+    generator: projectgraph.imports.v1
+- from: CMP_SRC
+  to: F_SRC_WORKER_BATCH_PHASES_TS
   type: CONTAINS
   provenance:
     generator: projectgraph.imports.v1
@@ -12855,6 +13004,305 @@ edges:
       line: null
       resolver: projectgraph.imports.v1
       confidence: medium
+- from: F_SRC_WORKER_RECEIVEPAGE_TSX
+  to: F_SRC_LIB_DATA_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/ReceivePage.tsx
+      target: src/lib/data.ts
+      import: ../lib/data
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_RECEIVEPAGE_TSX
+  to: F_SRC_LIB_DOMAIN_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/ReceivePage.tsx
+      target: src/lib/domain.ts
+      import: ../lib/domain
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_RECEIVEPAGE_TSX
+  to: F_SRC_LIB_SCHEDULES_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/ReceivePage.tsx
+      target: src/lib/schedules.ts
+      import: ../lib/schedules
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_RECEIVEPAGE_TSX
+  to: F_SRC_LIB_RECEIPTS_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/ReceivePage.tsx
+      target: src/lib/receipts.ts
+      import: ../lib/receipts
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_RECEIVEPAGE_TSX
+  to: F_SRC_SIMPLE_MEMORY_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/ReceivePage.tsx
+      target: src/simple/memory.ts
+      import: ../simple/memory
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_RECEIVEPAGE_TSX
+  to: F_SRC_SIMPLE_PAYLOADS_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/ReceivePage.tsx
+      target: src/simple/payloads.ts
+      import: ../simple/payloads
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_RECEIVEPAGE_TSX
+  to: F_SRC_SIMPLE_FLOW_TSX
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/ReceivePage.tsx
+      target: src/simple/flow.tsx
+      import: ../simple/flow
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_RECEIVEPAGE_TSX
+  to: F_SRC_SIMPLE_RECEIVE_TSX
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/ReceivePage.tsx
+      target: src/simple/receive.tsx
+      import: ../simple/receive
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_RECEIVEPAGE_TSX
+  to: F_SRC_SIMPLE_UI_TSX
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/ReceivePage.tsx
+      target: src/simple/ui.tsx
+      import: ../simple/ui
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_RECEIVEPAGE_TSX
+  to: F_SRC_SIMPLE_CONTEXT_TSX
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/ReceivePage.tsx
+      target: src/simple/context.tsx
+      import: ../simple/context
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_RECEIVEPAGE_TSX
+  to: F_SRC_SIMPLE_ACCESS_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/ReceivePage.tsx
+      target: src/simple/access.ts
+      import: ../simple/access
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_RECEIVEPAGE_TSX
+  to: F_SRC_SIMPLE_TEXT_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/ReceivePage.tsx
+      target: src/simple/text.ts
+      import: ../simple/text
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_RECEIVEPAGE_TSX
+  to: F_SRC_WORKER_COPY_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/ReceivePage.tsx
+      target: src/worker/copy.ts
+      import: ./copy
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_RECEIVEPAGE_TSX
+  to: F_SRC_WORKER_WORKDETAIL_TSX
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/ReceivePage.tsx
+      target: src/worker/WorkDetail.tsx
+      import: ./WorkDetail
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_RECEIVEPAGE_TSX
+  to: F_SRC_WORKER_BATCH_CHECKCARD_TSX
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/ReceivePage.tsx
+      target: src/worker/batch/CheckCard.tsx
+      import: ./batch/CheckCard
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_STOCKPAGE_TSX
+  to: F_SRC_LIB_DATA_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/StockPage.tsx
+      target: src/lib/data.ts
+      import: ../lib/data
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_STOCKPAGE_TSX
+  to: F_SRC_LIB_DOMAIN_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/StockPage.tsx
+      target: src/lib/domain.ts
+      import: ../lib/domain
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_STOCKPAGE_TSX
+  to: F_SRC_LIB_SCHEDULES_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/StockPage.tsx
+      target: src/lib/schedules.ts
+      import: ../lib/schedules
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_STOCKPAGE_TSX
+  to: F_SRC_SIMPLE_UI_TSX
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/StockPage.tsx
+      target: src/simple/ui.tsx
+      import: ../simple/ui
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_STOCKPAGE_TSX
+  to: F_SRC_SIMPLE_CONTEXT_TSX
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/StockPage.tsx
+      target: src/simple/context.tsx
+      import: ../simple/context
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_STOCKPAGE_TSX
+  to: F_SRC_WORKER_COPY_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/StockPage.tsx
+      target: src/worker/copy.ts
+      import: ./copy
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_STOCKPAGE_TSX
+  to: F_SRC_WORKER_MODEL_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/StockPage.tsx
+      target: src/worker/model.ts
+      import: ./model
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_STOCKPAGE_TSX
+  to: F_SRC_WORKER_BATCH_CHECKCARD_TSX
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/StockPage.tsx
+      target: src/worker/batch/CheckCard.tsx
+      import: ./batch/CheckCard
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
 - from: F_SRC_WORKER_WORKDETAIL_TSX
   to: F_SRC_LIB_DOMAIN_TS
   type: CONSUMES
@@ -13116,19 +13564,6 @@ edges:
       resolver: projectgraph.imports.v1
       confidence: medium
 - from: F_SRC_WORKER_WORKERWORKSPACE_TSX
-  to: F_SRC_SIMPLE_PAYLOADS_TS
-  type: CONSUMES
-  note: Discovered code import (not a work prerequisite)
-  provenance:
-    generator: projectgraph.imports.v1
-    imports:
-    - source: src/worker/WorkerWorkspace.tsx
-      target: src/simple/payloads.ts
-      import: ../simple/payloads
-      line: null
-      resolver: projectgraph.imports.v1
-      confidence: medium
-- from: F_SRC_WORKER_WORKERWORKSPACE_TSX
   to: F_SRC_SIMPLE_JOBS_TS
   type: CONSUMES
   note: Discovered code import (not a work prerequisite)
@@ -13272,6 +13707,58 @@ edges:
       resolver: projectgraph.imports.v1
       confidence: medium
 - from: F_SRC_WORKER_WORKERWORKSPACE_TSX
+  to: F_SRC_WORKER_RECEIVEPAGE_TSX
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/WorkerWorkspace.tsx
+      target: src/worker/ReceivePage.tsx
+      import: ./ReceivePage
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_WORKERWORKSPACE_TSX
+  to: F_SRC_WORKER_STOCKPAGE_TSX
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/WorkerWorkspace.tsx
+      target: src/worker/StockPage.tsx
+      import: ./StockPage
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_WORKERWORKSPACE_TSX
+  to: F_SRC_WORKER_BATCH_BATCHPAGE_TSX
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/WorkerWorkspace.tsx
+      target: src/worker/batch/BatchPage.tsx
+      import: ./batch/BatchPage
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_WORKERWORKSPACE_TSX
+  to: F_SRC_WORKER_BATCH_PHASES_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/WorkerWorkspace.tsx
+      target: src/worker/batch/phases.ts
+      import: ./batch/phases
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_WORKERWORKSPACE_TSX
   to: F_SRC_WORKER_COPY_TS
   type: CONSUMES
   note: Discovered code import (not a work prerequisite)
@@ -13294,6 +13781,409 @@ edges:
     - source: src/worker/WorkerWorkspace.tsx
       target: src/worker/model.ts
       import: ./model
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_BATCHPAGE_TSX
+  to: F_SRC_LIB_DATA_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/BatchPage.tsx
+      target: src/lib/data.ts
+      import: ../../lib/data
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_BATCHPAGE_TSX
+  to: F_SRC_LIB_DOMAIN_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/BatchPage.tsx
+      target: src/lib/domain.ts
+      import: ../../lib/domain
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_BATCHPAGE_TSX
+  to: F_SRC_LIB_SCHEDULES_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/BatchPage.tsx
+      target: src/lib/schedules.ts
+      import: ../../lib/schedules
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_BATCHPAGE_TSX
+  to: F_SRC_TESTING_FILE_MODE_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/BatchPage.tsx
+      target: src/testing/file-mode.ts
+      import: ../../testing/file-mode
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_BATCHPAGE_TSX
+  to: F_SRC_SIMPLE_PAYLOADS_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/BatchPage.tsx
+      target: src/simple/payloads.ts
+      import: ../../simple/payloads
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_BATCHPAGE_TSX
+  to: F_SRC_SIMPLE_MEMORY_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/BatchPage.tsx
+      target: src/simple/memory.ts
+      import: ../../simple/memory
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_BATCHPAGE_TSX
+  to: F_SRC_SIMPLE_UI_TSX
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/BatchPage.tsx
+      target: src/simple/ui.tsx
+      import: ../../simple/ui
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_BATCHPAGE_TSX
+  to: F_SRC_SIMPLE_CONTEXT_TSX
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/BatchPage.tsx
+      target: src/simple/context.tsx
+      import: ../../simple/context
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_BATCHPAGE_TSX
+  to: F_SRC_SIMPLE_TEXT_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/BatchPage.tsx
+      target: src/simple/text.ts
+      import: ../../simple/text
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_BATCHPAGE_TSX
+  to: F_SRC_WORKER_COPY_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/BatchPage.tsx
+      target: src/worker/copy.ts
+      import: ../copy
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_BATCHPAGE_TSX
+  to: F_SRC_WORKER_MODEL_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/BatchPage.tsx
+      target: src/worker/model.ts
+      import: ../model
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_BATCHPAGE_TSX
+  to: F_SRC_WORKER_BATCH_CHECKCARD_TSX
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/BatchPage.tsx
+      target: src/worker/batch/CheckCard.tsx
+      import: ./CheckCard
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_BATCHPAGE_TSX
+  to: F_SRC_WORKER_BATCH_PHASES_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/BatchPage.tsx
+      target: src/worker/batch/phases.ts
+      import: ./phases
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_CHECKCARD_TSX
+  to: F_SRC_LIB_DATA_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/CheckCard.tsx
+      target: src/lib/data.ts
+      import: ../../lib/data
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_CHECKCARD_TSX
+  to: F_SRC_LIB_DOMAIN_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/CheckCard.tsx
+      target: src/lib/domain.ts
+      import: ../../lib/domain
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_CHECKCARD_TSX
+  to: F_SRC_LIB_SCHEDULES_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/CheckCard.tsx
+      target: src/lib/schedules.ts
+      import: ../../lib/schedules
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_CHECKCARD_TSX
+  to: F_SRC_SIMPLE_PAYLOADS_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/CheckCard.tsx
+      target: src/simple/payloads.ts
+      import: ../../simple/payloads
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_CHECKCARD_TSX
+  to: F_SRC_SIMPLE_UI_TSX
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/CheckCard.tsx
+      target: src/simple/ui.tsx
+      import: ../../simple/ui
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_CHECKCARD_TSX
+  to: F_SRC_SIMPLE_TEXT_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/CheckCard.tsx
+      target: src/simple/text.ts
+      import: ../../simple/text
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_CHECKCARD_TSX
+  to: F_SRC_TESTING_FILE_MODE_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/CheckCard.tsx
+      target: src/testing/file-mode.ts
+      import: ../../testing/file-mode
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_CHECKCARD_TSX
+  to: F_SRC_WORKER_COPY_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/CheckCard.tsx
+      target: src/worker/copy.ts
+      import: ../copy
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_CHECKCARD_TSX
+  to: F_SRC_WORKER_MODEL_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/CheckCard.tsx
+      target: src/worker/model.ts
+      import: ../model
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_CHECKCARD_TSX
+  to: F_SRC_WORKER_BATCH_PHASES_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/CheckCard.tsx
+      target: src/worker/batch/phases.ts
+      import: ./phases
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_PHASES_TEST_TS
+  to: F_SRC_LIB_DATA_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/phases.test.ts
+      target: src/lib/data.ts
+      import: ../../lib/data
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_PHASES_TEST_TS
+  to: F_SRC_LIB_DOMAIN_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/phases.test.ts
+      target: src/lib/domain.ts
+      import: ../../lib/domain
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_PHASES_TEST_TS
+  to: F_SRC_LIB_DEMO_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/phases.test.ts
+      target: src/lib/demo.ts
+      import: ../../lib/demo
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_PHASES_TEST_TS
+  to: F_SRC_TESTING_EMPTY_WORKSPACE_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/phases.test.ts
+      target: src/testing/empty-workspace.ts
+      import: ../../testing/empty-workspace
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_PHASES_TEST_TS
+  to: F_SRC_WORKER_BATCH_PHASES_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/phases.test.ts
+      target: src/worker/batch/phases.ts
+      import: ./phases
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_PHASES_TS
+  to: F_SRC_LIB_DOMAIN_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/phases.ts
+      target: src/lib/domain.ts
+      import: ../../lib/domain
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_PHASES_TS
+  to: F_SRC_LIB_DATA_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/phases.ts
+      target: src/lib/data.ts
+      import: ../../lib/data
+      line: null
+      resolver: projectgraph.imports.v1
+      confidence: medium
+- from: F_SRC_WORKER_BATCH_PHASES_TS
+  to: F_SRC_LIB_SCHEDULES_TS
+  type: CONSUMES
+  note: Discovered code import (not a work prerequisite)
+  provenance:
+    generator: projectgraph.imports.v1
+    imports:
+    - source: src/worker/batch/phases.ts
+      target: src/lib/schedules.ts
+      import: ../../lib/schedules
       line: null
       resolver: projectgraph.imports.v1
       confidence: medium

@@ -4793,6 +4793,190 @@
       "confidence": "medium"
     },
     {
+      "source": "src/worker/ReceivePage.tsx",
+      "target": "src/lib/data.ts",
+      "import": "../lib/data",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/ReceivePage.tsx",
+      "target": "src/lib/domain.ts",
+      "import": "../lib/domain",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/ReceivePage.tsx",
+      "target": "src/lib/schedules.ts",
+      "import": "../lib/schedules",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/ReceivePage.tsx",
+      "target": "src/lib/receipts.ts",
+      "import": "../lib/receipts",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/ReceivePage.tsx",
+      "target": "src/simple/memory.ts",
+      "import": "../simple/memory",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/ReceivePage.tsx",
+      "target": "src/simple/payloads.ts",
+      "import": "../simple/payloads",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/ReceivePage.tsx",
+      "target": "src/simple/flow.tsx",
+      "import": "../simple/flow",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/ReceivePage.tsx",
+      "target": "src/simple/receive.tsx",
+      "import": "../simple/receive",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/ReceivePage.tsx",
+      "target": "src/simple/ui.tsx",
+      "import": "../simple/ui",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/ReceivePage.tsx",
+      "target": "src/simple/context.tsx",
+      "import": "../simple/context",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/ReceivePage.tsx",
+      "target": "src/simple/access.ts",
+      "import": "../simple/access",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/ReceivePage.tsx",
+      "target": "src/simple/text.ts",
+      "import": "../simple/text",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/ReceivePage.tsx",
+      "target": "src/worker/copy.ts",
+      "import": "./copy",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/ReceivePage.tsx",
+      "target": "src/worker/WorkDetail.tsx",
+      "import": "./WorkDetail",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/ReceivePage.tsx",
+      "target": "src/worker/batch/CheckCard.tsx",
+      "import": "./batch/CheckCard",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/StockPage.tsx",
+      "target": "src/lib/data.ts",
+      "import": "../lib/data",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/StockPage.tsx",
+      "target": "src/lib/domain.ts",
+      "import": "../lib/domain",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/StockPage.tsx",
+      "target": "src/lib/schedules.ts",
+      "import": "../lib/schedules",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/StockPage.tsx",
+      "target": "src/simple/ui.tsx",
+      "import": "../simple/ui",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/StockPage.tsx",
+      "target": "src/simple/context.tsx",
+      "import": "../simple/context",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/StockPage.tsx",
+      "target": "src/worker/copy.ts",
+      "import": "./copy",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/StockPage.tsx",
+      "target": "src/worker/model.ts",
+      "import": "./model",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/StockPage.tsx",
+      "target": "src/worker/batch/CheckCard.tsx",
+      "import": "./batch/CheckCard",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
       "source": "src/worker/WorkDetail.tsx",
       "target": "src/lib/domain.ts",
       "import": "../lib/domain",
@@ -4954,14 +5138,6 @@
     },
     {
       "source": "src/worker/WorkerWorkspace.tsx",
-      "target": "src/simple/payloads.ts",
-      "import": "../simple/payloads",
-      "line": null,
-      "resolver": "projectgraph.imports.v1",
-      "confidence": "medium"
-    },
-    {
-      "source": "src/worker/WorkerWorkspace.tsx",
       "target": "src/simple/jobs.ts",
       "import": "../simple/jobs",
       "line": null,
@@ -5050,6 +5226,38 @@
     },
     {
       "source": "src/worker/WorkerWorkspace.tsx",
+      "target": "src/worker/ReceivePage.tsx",
+      "import": "./ReceivePage",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/WorkerWorkspace.tsx",
+      "target": "src/worker/StockPage.tsx",
+      "import": "./StockPage",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/WorkerWorkspace.tsx",
+      "target": "src/worker/batch/BatchPage.tsx",
+      "import": "./batch/BatchPage",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/WorkerWorkspace.tsx",
+      "target": "src/worker/batch/phases.ts",
+      "import": "./batch/phases",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/WorkerWorkspace.tsx",
       "target": "src/worker/copy.ts",
       "import": "./copy",
       "line": null,
@@ -5060,6 +5268,254 @@
       "source": "src/worker/WorkerWorkspace.tsx",
       "target": "src/worker/model.ts",
       "import": "./model",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/BatchPage.tsx",
+      "target": "src/lib/data.ts",
+      "import": "../../lib/data",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/BatchPage.tsx",
+      "target": "src/lib/domain.ts",
+      "import": "../../lib/domain",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/BatchPage.tsx",
+      "target": "src/lib/schedules.ts",
+      "import": "../../lib/schedules",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/BatchPage.tsx",
+      "target": "src/testing/file-mode.ts",
+      "import": "../../testing/file-mode",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/BatchPage.tsx",
+      "target": "src/simple/payloads.ts",
+      "import": "../../simple/payloads",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/BatchPage.tsx",
+      "target": "src/simple/memory.ts",
+      "import": "../../simple/memory",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/BatchPage.tsx",
+      "target": "src/simple/ui.tsx",
+      "import": "../../simple/ui",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/BatchPage.tsx",
+      "target": "src/simple/context.tsx",
+      "import": "../../simple/context",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/BatchPage.tsx",
+      "target": "src/simple/text.ts",
+      "import": "../../simple/text",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/BatchPage.tsx",
+      "target": "src/worker/copy.ts",
+      "import": "../copy",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/BatchPage.tsx",
+      "target": "src/worker/model.ts",
+      "import": "../model",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/BatchPage.tsx",
+      "target": "src/worker/batch/CheckCard.tsx",
+      "import": "./CheckCard",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/BatchPage.tsx",
+      "target": "src/worker/batch/phases.ts",
+      "import": "./phases",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/CheckCard.tsx",
+      "target": "src/lib/data.ts",
+      "import": "../../lib/data",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/CheckCard.tsx",
+      "target": "src/lib/domain.ts",
+      "import": "../../lib/domain",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/CheckCard.tsx",
+      "target": "src/lib/schedules.ts",
+      "import": "../../lib/schedules",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/CheckCard.tsx",
+      "target": "src/simple/payloads.ts",
+      "import": "../../simple/payloads",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/CheckCard.tsx",
+      "target": "src/simple/ui.tsx",
+      "import": "../../simple/ui",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/CheckCard.tsx",
+      "target": "src/simple/text.ts",
+      "import": "../../simple/text",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/CheckCard.tsx",
+      "target": "src/testing/file-mode.ts",
+      "import": "../../testing/file-mode",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/CheckCard.tsx",
+      "target": "src/worker/copy.ts",
+      "import": "../copy",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/CheckCard.tsx",
+      "target": "src/worker/model.ts",
+      "import": "../model",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/CheckCard.tsx",
+      "target": "src/worker/batch/phases.ts",
+      "import": "./phases",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/phases.test.ts",
+      "target": "src/lib/data.ts",
+      "import": "../../lib/data",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/phases.test.ts",
+      "target": "src/lib/domain.ts",
+      "import": "../../lib/domain",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/phases.test.ts",
+      "target": "src/lib/demo.ts",
+      "import": "../../lib/demo",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/phases.test.ts",
+      "target": "src/testing/empty-workspace.ts",
+      "import": "../../testing/empty-workspace",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/phases.test.ts",
+      "target": "src/worker/batch/phases.ts",
+      "import": "./phases",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/phases.ts",
+      "target": "src/lib/domain.ts",
+      "import": "../../lib/domain",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/phases.ts",
+      "target": "src/lib/data.ts",
+      "import": "../../lib/data",
+      "line": null,
+      "resolver": "projectgraph.imports.v1",
+      "confidence": "medium"
+    },
+    {
+      "source": "src/worker/batch/phases.ts",
+      "target": "src/lib/schedules.ts",
+      "import": "../../lib/schedules",
       "line": null,
       "resolver": "projectgraph.imports.v1",
       "confidence": "medium"
@@ -5468,6 +5924,16 @@
       "candidates": []
     },
     {
+      "file": "src/worker/ReceivePage.tsx",
+      "import": "./batch/batch.css",
+      "candidates": []
+    },
+    {
+      "file": "src/worker/StockPage.tsx",
+      "import": "./batch/batch.css",
+      "candidates": []
+    },
+    {
       "file": "src/worker/WorkerWorkspace.tsx",
       "import": "../simple/simple.css",
       "candidates": []
@@ -5475,6 +5941,11 @@
     {
       "file": "src/worker/WorkerWorkspace.tsx",
       "import": "./worker.css",
+      "candidates": []
+    },
+    {
+      "file": "src/worker/batch/BatchPage.tsx",
+      "import": "./batch.css",
       "candidates": []
     }
   ],
@@ -6890,6 +7361,36 @@
       "candidates": []
     },
     {
+      "file": "src/worker/ReceivePage.tsx",
+      "import": "react",
+      "candidates": []
+    },
+    {
+      "file": "src/worker/ReceivePage.tsx",
+      "import": "react-router-dom",
+      "candidates": []
+    },
+    {
+      "file": "src/worker/ReceivePage.tsx",
+      "import": "lucide-react",
+      "candidates": []
+    },
+    {
+      "file": "src/worker/StockPage.tsx",
+      "import": "react",
+      "candidates": []
+    },
+    {
+      "file": "src/worker/StockPage.tsx",
+      "import": "react-router-dom",
+      "candidates": []
+    },
+    {
+      "file": "src/worker/StockPage.tsx",
+      "import": "lucide-react",
+      "candidates": []
+    },
+    {
       "file": "src/worker/WorkDetail.tsx",
       "import": "react",
       "candidates": []
@@ -6917,6 +7418,36 @@
     {
       "file": "src/worker/WorkerWorkspace.tsx",
       "import": "lucide-react",
+      "candidates": []
+    },
+    {
+      "file": "src/worker/batch/BatchPage.tsx",
+      "import": "react",
+      "candidates": []
+    },
+    {
+      "file": "src/worker/batch/BatchPage.tsx",
+      "import": "react-router-dom",
+      "candidates": []
+    },
+    {
+      "file": "src/worker/batch/BatchPage.tsx",
+      "import": "lucide-react",
+      "candidates": []
+    },
+    {
+      "file": "src/worker/batch/CheckCard.tsx",
+      "import": "react",
+      "candidates": []
+    },
+    {
+      "file": "src/worker/batch/CheckCard.tsx",
+      "import": "lucide-react",
+      "candidates": []
+    },
+    {
+      "file": "src/worker/batch/phases.test.ts",
+      "import": "vitest",
       "candidates": []
     },
     {
@@ -8075,15 +8606,19 @@
     "src/testing/action-validation.test.ts": [
       "event",
       "finish",
+      "hygiene",
       "lost",
       "out",
       "pack",
+      "stagesUntil",
       "stop"
     ],
     "src/testing/action-validation.ts": [
       "Stock",
       "applyAllocation",
+      "hasProblem",
       "mass",
+      "openProblem",
       "positive",
       "validateTestAction"
     ],
@@ -8136,6 +8671,26 @@
       "choose",
       "submit"
     ],
+    "src/worker/ReceivePage.tsx": [
+      "ReceiveForm",
+      "ReceivePage",
+      "WheyOutcome",
+      "decide",
+      "next",
+      "readingLabel",
+      "safeReturn",
+      "save"
+    ],
+    "src/worker/StockPage.tsx": [
+      "JarsOut",
+      "Reason",
+      "StockCard",
+      "StockPage",
+      "batchOf",
+      "expiry",
+      "save",
+      "sizeOf"
+    ],
     "src/worker/WorkDetail.tsx": [
       "DeliveryChecks",
       "Fact",
@@ -8157,6 +8712,7 @@
       "useSave"
     ],
     "src/worker/WorkerWorkspace.tsx": [
+      "BatchRow",
       "Help",
       "LotRow",
       "Missing",
@@ -8169,6 +8725,62 @@
       "open",
       "prepare",
       "refreshSaved"
+    ],
+    "src/worker/batch/BatchPage.tsx": [
+      "BatchPage",
+      "DayBar",
+      "FinishBar",
+      "Inputs",
+      "Later",
+      "NEW",
+      "NewBatch",
+      "PackForm",
+      "PackPanel",
+      "Phase",
+      "StagePanel",
+      "finish",
+      "label",
+      "names",
+      "open",
+      "pack",
+      "start"
+    ],
+    "src/worker/batch/CheckCard.tsx": [
+      "BatchProps",
+      "CheckCard",
+      "CheckForm",
+      "SavedRefresh",
+      "record",
+      "run",
+      "useRun"
+    ],
+    "src/worker/batch/phases.test.ts": [
+      "batch",
+      "check",
+      "workspace"
+    ],
+    "src/worker/batch/phases.ts": [
+      "CheckState",
+      "Phase",
+      "PhaseStatus",
+      "PhaseSummary",
+      "Words",
+      "batchPhases",
+      "batchTotals",
+      "byTime",
+      "checkState",
+      "finishCheck",
+      "isCritical",
+      "isPacked",
+      "normal",
+      "openProblems",
+      "phaseCheckpoints",
+      "phaseOf",
+      "phaseSummaries",
+      "recipeAmount",
+      "round",
+      "stageMovesToFinish",
+      "time"
     ],
     "src/worker/copy.ts": [
       "WorkerWord",
@@ -8193,18 +8805,20 @@
       "waitingOnTime"
     ],
     "tests/file-testing.spec.ts": [
+      "Envelope",
       "Rec",
       "RecordEntry",
-      "accept",
+      "actions",
       "addSupplier",
-      "all",
       "connect",
       "epoch",
-      "inView",
-      "out",
+      "finishPage",
+      "fits",
       "receive",
+      "recordsOf",
       "service",
-      "signIn"
+      "signIn",
+      "startBatch"
     ],
     "tests/flows.spec.ts": [],
     "tests/live/acceptance.spec.ts": [],
@@ -8264,7 +8878,7 @@
     "vitest.config.ts": []
   },
   "truncated": false,
-  "scanned_files": 218,
+  "scanned_files": 224,
   "unsupported_files": [
     "server/db/bootstrap.sql",
     "server/migrations/202610060001_foundation.sql",
@@ -8626,11 +9240,11 @@
     "src/lib/checkpoint-review.test.ts": "11ed10282ecad3d4f4d49daa20b2e0cf48045a6f1e5daa1113a0b93106bf949a",
     "src/lib/config-files.test.ts": "ecdde6087bd487fd7a55470fe22ac177b9e947604b2911d4ccbbddc00152b6fe",
     "src/lib/config-files.ts": "11b3ca910e70f727787ba06b1aa18f01212b6641e1ac4e57c8b94b07a98632b3",
-    "src/lib/data.ts": "232223d391c36b5bc8049f5d4e6fe81f04148f3c8ffd7783a5b247b7c2bd296a",
-    "src/lib/demo.ts": "690d87b11a40aaadfff87f2072ab804824d8f87bc48aff96fc21f522bd68ddd5",
+    "src/lib/data.ts": "a0b7c56507aae81151912b5ec584ec1d1356b8a3eb352d40b2b4fa140270b048",
+    "src/lib/demo.ts": "874778b0c79290c736616f18d670a43977e95a915df5260b44edaf147482234f",
     "src/lib/dev-origin.ts": "79fbde3a9247bc8194e898692d68dcbc48276ac71d54777afd9d647606a90708",
     "src/lib/domain.test.ts": "cb43dfa88ac3fe86ea07c67cb626382cbb2e4c8609589b9a5e0e238cab2b76c3",
-    "src/lib/domain.ts": "543accff2233221ebab58d20b282422de53ab8fdf090aec00467aec0ca29b0a0",
+    "src/lib/domain.ts": "126631dea0d2c46b9b672f25152a3f770ce114e476c3f7f03b9bea6ec795afd0",
     "src/lib/format.test.ts": "bc4f0c7dde8e2188544dafb32bccd04e77db15515d28bb6754e1667964505a9b",
     "src/lib/format.ts": "e867a604410f2e5274c0c374c35ea698b5ec44130de380c09d4981d254bf606a",
     "src/lib/labels.test.ts": "9880cccdb1b2a47e33c060f9639b92432ba1de439b8a5cee7cb2af1dfbea9b87",
@@ -8684,20 +9298,20 @@
     "src/simple/payloads.test.ts": "39ece541966e29db1c19dd5009295e32aff1eb4b3c94136fbab38057c12aa56e",
     "src/simple/payloads.ts": "e91c800694ca23921f23f02ab909f7639b1dc7c86b93355c78131c9100b2a5fe",
     "src/simple/production.tsx": "3577bb617781b2ce7608aae068f72dca968eb5f2f059b84f4e74bf451bf5e417",
-    "src/simple/receive.tsx": "d38230e3b4e1c0e3d5ec190f33fc8b9fb69f3a184dcd12a2f1e7b4eff92a106a",
+    "src/simple/receive.tsx": "c0372e1baa8bc95ca7b07d9215127ed913c56f453c01b40f92c482bf0115991e",
     "src/simple/sales.tsx": "3e07ae96b32dc1cf5ff6ad27b027a754a52b6fc78589dfa7776c3b7d2867a4a4",
     "src/simple/settings.test.ts": "578be6a3855b7c9ade00650c824a2827a58e0b410b834a20f553ae990f16f27b",
     "src/simple/settings.ts": "a32be0fde4d4f40989ca18aba970f29cb7541e314323a33424e1c859a92dfc7d",
     "src/simple/setup.tsx": "40999eac671b29c5622146778a1bcf5191cb85fe63ed1a2b597f0e7abf0ed542",
     "src/simple/text.ts": "ae0f5c91a3f7cfd3f83fab1d76d668bdb68158a79d575560bae6d42148a4191b",
-    "src/simple/ui.tsx": "f9a9a61b62f1f6eba55fc9dcf3d8788ec4131173fed396748302e14f654dcb13",
+    "src/simple/ui.tsx": "94538be8fb0c009fe8de7553a4628a77f75672441a80616531d7d627ba2047fe",
     "src/simple/voice.ts": "1252f9922b99e5e56859b0ac5959fbd840aca8d205a8fdcfc3b546e2b4d1b406",
     "src/simple/words.test.ts": "de2b10b04f9e761b494a187f51f40d26868d6e84055e120bf0f27b2b5ff8a566",
     "src/simple/words.ts": "b81d678f3f4c6873bf32ad4fb8dd425731912296e4adcbd1ab4a70394525144a",
     "src/test-setup.ts": "b49fd5d5843c0fc5362222331c9848c9bc0f56fbe08dccadc27b9c227b9875d9",
     "src/testing/FileSignIn.tsx": "f34ca025064ade62c13457addedcb25fa248edc1b087edb3880c04bbada9fe36",
-    "src/testing/action-validation.test.ts": "4dfa0b3d31dece0b39396d3bbcf9e221cfc7afcbfef82fb7bd139b3d60191226",
-    "src/testing/action-validation.ts": "d53fb0d75f7c936d28e12f477508211ee86f7cf8a01c1b300de8100e72609b46",
+    "src/testing/action-validation.test.ts": "88753296ad8dd34f6520357bd8f1027687f5c3d4c5f61690e961733bbd15caa7",
+    "src/testing/action-validation.ts": "56ea2dc120e8dc258fc79a7f543ab7d379637b42b86f6bff9e56929ce9425b30",
     "src/testing/batch-status.test.ts": "12204a52d509e7001cc8a9f7eab8f5f0ef02a1b56f18462f49f2c1fcdc966cf8",
     "src/testing/batch-status.ts": "94182d1b26187221d0b89c79ecd728df211d67512b746780c999dd191ae286e1",
     "src/testing/empty-workspace.ts": "5c53199a28fb988fb9ff00f87bc82638f540540841bada8ef0455cc7ebfcb860",
@@ -8706,14 +9320,20 @@
     "src/testing/file-mode.ts": "200176ac4cbc6f913cabcc49e6d1d0423ab88e791f5a1124873703b832909290",
     "src/worker/CloseLot.tsx": "895867c0b509173b5e6e261ea21c24b0a8e3746a3e854f7cd50ee63a9967d81b",
     "src/worker/PendingChanges.tsx": "ef7af774656edbace08d88e4b1f31d353d3ed43c55540ef8c48471c950571a97",
-    "src/worker/Preparation.tsx": "77f35ce019ff3ff54d4eb36ffe200c75665d7e0d6e771cd054082071c22aca3d",
-    "src/worker/WorkDetail.tsx": "271524f8bb682ea5bda42fdb77e02ac53aef93419f7e435ecc5a0667057c18f6",
-    "src/worker/WorkerWorkspace.tsx": "cfb571449cd37dcbb99f110e4b057df456f88190a8734ac78b8be658a8a5ebe3",
-    "src/worker/copy.ts": "7382f2495aaee555049dd9d2a0a06cfa58cff6c90ee30a6c23f25c5cb9b32eae",
+    "src/worker/Preparation.tsx": "54eb4b0334cc983b8ff6f0b88b2f56f6b7951f34eda37cf3fd764c7be390035c",
+    "src/worker/ReceivePage.tsx": "1d0c91e76e42857380cd2932bd015dbee583e2f7a190ca0087090e7c959395cb",
+    "src/worker/StockPage.tsx": "09f38d2637a4278d7e7d4e9eb6a16d24de094985dd456a971ce97f003327cf4b",
+    "src/worker/WorkDetail.tsx": "a956bc170247c7f4a28185c46b1ea4a1167ae6bcba58d2fa6f3436ccba16a033",
+    "src/worker/WorkerWorkspace.tsx": "813dec5f17e0bffc6917afad0874e0bf1693ff9af20f939b11af7ed9109ad902",
+    "src/worker/batch/BatchPage.tsx": "e88b0dd7bccfdab05293eeda9d01c1ef7b2dd5a90831bc40d9fee5395d3ea65a",
+    "src/worker/batch/CheckCard.tsx": "ca3beee6028d7e855407cd6249e349700b51f998b2e56f226cef1a118a8b2ebf",
+    "src/worker/batch/phases.test.ts": "17458e09b28a028e7486f71dbc8a08f85a0e8256018773b8a62542752207ae82",
+    "src/worker/batch/phases.ts": "4d96ac296b70e8b5a8ca464cccf2b428c93afe883d8f6eef3b7d64fe03e0f45d",
+    "src/worker/copy.ts": "35b52253e3200b4a2c22c47e63654948dd0c4d0bf7bcac36402665d976c51e1e",
     "src/worker/drafts.ts": "0075376557838cecdcdeab50187d19b6dde3a11200aefb1fd1e53392888d6306",
     "src/worker/model.test.ts": "3ab6b660b5e9161e437cead7f64f73e3cc4e47bb5bf86553b854c1f07856caa8",
-    "src/worker/model.ts": "6b37197ae297a62ba65fa3447b0bdc1d1595adfed6f8064c7b7f8d8724e6d753",
-    "tests/file-testing.spec.ts": "c4ad49a953af09ddac20ac7359f360bf441e889b327152ff68c123075a48117e",
+    "src/worker/model.ts": "97d17ba1e17faa49a505fcba6cf2fedb3d6fc6dddcf991536d78db160eabc452",
+    "tests/file-testing.spec.ts": "e3d2e7b3b9c661404795004d16b28397d30544c68b0fc6834d248a978c1f3052",
     "tests/flows.spec.ts": "9b1b7012e2d1ad2b413c4df7b3f77b3b15cd82d76b0f0f96cfa3fa1792122c65",
     "tests/live/acceptance.spec.ts": "2e73201a01a987f49246b5eb6f8ae2012cecbe76ef0c0fc0328f85ea6eebc00b",
     "tests/live/client.ts": "01d25f605b66ce90e4ca7f070d52cdabc9385ec41cc52c2874954ee12a40d219",
@@ -8729,7 +9349,7 @@
     "tests/live/registration.spec.ts": "10bb8f2e803a8e72b83470669233f9b0d29ab418129bd071c6b6b0b6a5cab10b",
     "tests/live/self-release.spec.ts": "1d2fb55f46d09b0949efb38e2fccf4e19f537c86aeec2584122cb21f0e8d1516",
     "tests/live/sign-in.ts": "e56bcbdd092c850c5ccde3c4ef54f09fc11612f07eff65f0f5221728a3210673",
-    "tests/live/simple.spec.ts": "5c47793873215a663e153a96e976bbb29f9a1bb389f2973910ada7c987ae3cab",
+    "tests/live/simple.spec.ts": "d07a9ff4ea2be83e018835c1de7e46d20174b10c3cb8028c0884f29288e36661",
     "tests/live/snapshot.spec.ts": "25d618a6e42b95ca710ae7ee051b7e2f41278cf20740934909aee9a452e779ff",
     "tests/live/training.spec.ts": "16ce3e858c7729603ce7295c32126e46c45246bef3670bd61fa815a64634863b",
     "vite.config.ts": "ebb55ed2aa6e8d3e00909061c420d55e1583541f0dd28ed0f5f8a0fed2d140f0",

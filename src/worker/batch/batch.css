@@ -487,3 +487,251 @@
   color: #53684f;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- Stock you can see (UI pass, Dec 2026) ---------- */
+.b-stock-totals dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.b-stock-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.b-stock-big {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.b-stock-big small {
+  font-size: 16px;
+  font-weight: 500;
+  color: #677260;
+}
+.b-bump {
+  animation: b-bump 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes b-bump {
+  40% {
+    transform: scale(0.84);
+  }
+}
+/* One drawn jar per jar, up to 24; more than that is shown as a bar. */
+.b-jars {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.b-jar {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  max-width: 30px;
+  border-radius: 5px 5px 8px 8px;
+  background: #254d3b;
+  transition:
+    background 0.35s ease,
+    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.b-jar::before {
+  content: '';
+  position: absolute;
+  inset-inline: 18%;
+  top: -4px;
+  height: 5px;
+  border-radius: 2px;
+  background: inherit;
+}
+.b-jar-out {
+  background: #e3e8e0;
+  transform: scale(0.86);
+}
+.b-jar-wait {
+  background: #c98a1a;
+}
+.b-fill {
+  height: 12px;
+  margin: 6px 0 0;
+  border-radius: 99px;
+  background: #e3e8e0;
+  overflow: hidden;
+}
+.b-fill i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: #254d3b;
+  transition: width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.b-fill-wait i {
+  background: #c98a1a;
+}
+.b-life {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 15px;
+  color: #53684f;
+}
+.b-life b {
+  font-weight: 600;
+  color: #20362b;
+}
+/* Where jars went: four big buttons, then a minus/plus count. */
+.b-reasons {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.b-reasons legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.b-reasons button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 74px;
+  padding: 8px 4px;
+  border: 1px solid #cfdcce;
+  border-radius: 14px;
+  background: #fff;
+  color: #20362b;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  transition: transform 0.15s ease;
+}
+.b-reasons button svg {
+  color: #254d3b;
+}
+.b-reasons button:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.b-reasons button[aria-pressed='true'] {
+  background: #254d3b;
+  border-color: #254d3b;
+  color: #fff;
+}
+.b-reasons button[aria-pressed='true'] svg {
+  color: #fff;
+}
+.b-reasons-one {
+  grid-template-columns: minmax(0, 1fr);
+}
+.b-stepper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.b-stepper > button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 60px;
+  height: 60px;
+  border: 1px solid #cfdcce;
+  border-radius: 16px;
+  background: #fff;
+  color: #254d3b;
+}
+.b-stepper input {
+  width: 0;
+  flex: 1;
+  min-width: 0;
+  height: 60px;
+  border: 1px solid #cfdcce;
+  border-radius: 16px;
+  background: #fff;
+  font-size: 28px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.b-stepper-label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.b-all {
+  margin-top: 10px;
+  padding: 8px 14px;
+  border: 1px dashed #b8c9b5;
+  border-radius: 99px;
+  background: transparent;
+  color: #254d3b;
+  font-weight: 600;
+}
+.b-saved-note {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #1f4d33;
+}
+/* Stage pictures in the step bar instead of numbers. */
+.b-step-mark svg {
+  display: block;
+}
+@media (max-width: 420px) {
+  .b-reasons button {
+    font-size: 13px;
+  }
+  .b-jars {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .b-jar,
+  .b-fill i,
+  .b-reasons button,
+  .b-bump {
+    transition: none;
+    animation: none;
+  }
+}
+/* An ingredient not in stock on the new-batch page: its name and a button to record some. */
+.b-missing {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 12px;
+  padding: 12px;
+  border: 1px dashed #cfdcce;
+  border-radius: 14px;
+}
+.b-missing > span:nth-child(2) {
+  display: grid;
+  gap: 2px;
+}
+.b-missing small {
+  font-size: 14px;
+  color: #59654f;
+}
+.b-missing .w-secondary {
+  grid-column: 1 / -1;
+  margin-top: 0;
+  min-height: 48px;
+}
+.b-other {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+}

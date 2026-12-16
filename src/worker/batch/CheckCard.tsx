@@ -120,10 +120,7 @@ export function CheckCard({
   const behind = state.dueAt ? Date.now() - Date.parse(state.dueAt) : -1;
   const late = behind > 3600000 ? 'overdue' : behind >= 0 ? 'now' : undefined;
   return (
-    <section
-      className={`b-card ${state.problem ? 'b-card-problem' : ''}`}
-      aria-labelledby={`check-${checkpoint.key}`}
-    >
+    <section className={`b-card ${state.problem ? 'b-card-problem' : ''}`} aria-labelledby={`check-${checkpoint.key}`}>
       <header className="b-card-head">
         <h3 id={`check-${checkpoint.key}`}>
           {label}
@@ -146,12 +143,17 @@ export function CheckCard({
           {state.records.slice(-5).map((r) => {
             const payload = (r.payload ?? {}) as Record<string, unknown>;
             const ok = payload.all_ok !== false;
-            const value = typeof payload.value === 'number' ? ` · ${payload.value} ${checkpoint.unit ?? ''}` : '';
+            const value = typeof payload.value === 'number' ? `${payload.value} ${checkpoint.unit ?? ''}` : '';
             return (
               <li key={String(r.id)} className={ok ? '' : 'b-log-bad'}>
                 {ok ? <Check size={15} /> : <AlertTriangle size={15} />}
                 {dateText(r.observed_at, arabic, true)}
-                {value}
+                {value && (
+                  <>
+                    {' · '}
+                    <bdi dir="ltr">{value}</bdi>
+                  </>
+                )}
               </li>
             );
           })}
@@ -172,12 +174,7 @@ export function CheckCard({
           <legend>{w('fixTitle')}</legend>
           <div className="b-chips">
             {fixes.map((option) => (
-              <button
-                key={option}
-                type="button"
-                aria-pressed={fix === option}
-                onClick={() => setFix(option)}
-              >
+              <button key={option} type="button" aria-pressed={fix === option} onClick={() => setFix(option)}>
                 {w(`fix_${option}` as WorkerWord)}
               </button>
             ))}

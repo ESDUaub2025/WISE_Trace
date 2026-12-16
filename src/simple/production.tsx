@@ -21,6 +21,7 @@ import { Choices, Done, NumberInput, PhotoInput, Step, useAnswers } from './ui';
 import { useNames } from './context';
 import { useText } from './text';
 import { useWorkerText } from '../worker/copy';
+import { materialName } from '../lib/materials';
 
 /** The label a job's button shows: the pipeline name, for the batch it belongs to. */
 export function useJobLabel() {
@@ -569,6 +570,7 @@ export function MoveStage(props: PipelineProps) {
  */
 export function AddInput(props: PipelineProps) {
   const { t, amount: amountText } = useText();
+  const { arabic } = useWorkerText();
   const name = useNames();
   const batch = props.data.lots.find((l) => l.id === props.lotId);
   const inputs = [...usableWhey(props.data, new Date()), ...[...ingredientLots(props.data).values()].flat()];
@@ -578,7 +580,7 @@ export function AddInput(props: PipelineProps) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [saved, setSaved] = useState(false);
-  const label = (l: Lot) => (l.type === 'whey' ? name(l) : String(l.facts.name ?? l.facts.ingredient_type ?? name(l)));
+  const label = (l: Lot) => (l.type === 'whey' ? name(l) : materialName(l, arabic) || name(l));
   if (saved && batch)
     return <Done title={t('inputAdded')} message={name(batch)} onHome={props.onCompleted ?? props.onClose} />;
   if (!batch || !['draft', 'in_production'].includes(batch.state))

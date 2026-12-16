@@ -13,16 +13,15 @@ import {
   batchYield,
   bestBefore,
   checkpointPayload,
-  ingredientLots,
   packagingPayload,
   usableWhey,
 } from '../../simple/payloads';
 import { answerSources, rememberedPacking, resolveQuestions, startingAnswers } from '../../simple/memory';
 import { NumberInput, QuestionInput, useAnswers } from '../../simple/ui';
-import { useNames, useSimple } from '../../simple/context';
+import { useSimple } from '../../simple/context';
 import { useText } from '../../simple/text';
 import { useWorkerText } from '../copy';
-import { dateText } from '../model';
+import { dateText, unitText } from '../model';
 import { CheckCard, useRun, type BatchProps } from './CheckCard';
 import {
   batchPhases,
@@ -36,13 +35,22 @@ import {
   stageMovesToFinish,
   type Phase,
 } from './phases';
+import { nextBatchNumber, phaseIcon, useWorkerNames } from '../status';
+import { inStock, itemName, kindOf, materialName, materialStock, nameInLanguage } from '../../lib/materials';
+import { materialIcon } from '../materialIcons';
 import './batch.css';
 
 const NEW = 'new';
 
-export function BatchPage({ data, identity, refresh, lotId, phaseKey }: BatchProps & { lotId: string; phaseKey?: string }) {
+export function BatchPage({
+  data,
+  identity,
+  refresh,
+  lotId,
+  phaseKey,
+}: BatchProps & { lotId: string; phaseKey?: string }) {
   const { w, arabic } = useWorkerText();
-  const name = useNames();
+  const name = useWorkerNames();
   const navigate = useNavigate();
   const lot = lotId === NEW ? undefined : data.lots.find((l) => l.id === lotId && l.type === 'batch');
   const config = lotConfig(data, lot);
@@ -103,12 +111,14 @@ export function BatchPage({ data, identity, refresh, lotId, phaseKey }: BatchPro
                     disabled={!lot && index > 0}
                   >
                     <span className="b-step-mark" aria-hidden="true">
-                      {s.status === 'done' ? <Check size={18} /> : index + 1}
+                      {s.status === 'done' ? <Check size={18} /> : <StepIcon phase={s.phase} index={index} />}
                     </span>
                     <span className="b-step-text">
                       <span className="b-step-name">{label(s.phase)}</span>
                       {'day' in s && s.day !== undefined && s.days ? (
-                        <small>{w('dayOf2').replace('{{day}}', String(s.day)).replace('{{days}}', String(s.days))}</small>
+                        <small>
+                          {w('dayOf2').replace('{{day}}', String(s.day)).replace('{{days}}', String(s.days))}
+                        </small>
                       ) : null}
                     </span>
                     {s.problems > 0 && (
@@ -125,19 +135,23 @@ export function BatchPage({ data, identity, refresh, lotId, phaseKey }: BatchPro
             <dl className="b-totals">
               <div>
                 <dt>{w('wheyIn')}</dt>
-                <dd>{totals.wheyKg} kg</dd>
+                <dd>
+                  {totals.wheyKg} {unitText('kg', arabic, '')}
+                </dd>
               </div>
               {totals.ingredients.map((i) => (
                 <div key={i.name}>
-                  <dt>{i.name}</dt>
-                  <dd>{i.kg} kg</dd>
+                  <dt>{nameInLanguage(i.name, arabic)}</dt>
+                  <dd>
+                    {i.kg} {unitText('kg', arabic, '')}
+                  </dd>
                 </div>
               ))}
               {totals.jars > 0 && (
                 <div>
                   <dt>{w('jarsPacked')}</dt>
                   <dd>
-                    {totals.jars} · {totals.packedKg} kg
+                    {totals.jars} · {totals.packedKg} {unitText('kg', arabic, '')}
                   </dd>
                 </div>
               )}
@@ -176,7 +190,9 @@ function Later({ config, phase, before }: { config: ReturnType<typeof lotConfig>
   const checks = phaseCheckpoints(config, phase);
   return (
     <div className="b-later">
-      {before && <p className="b-meta">{w('comesAfter').replace('{{phase}}', arabic ? before.label.ar : before.label.en)}</p>}
+      {before && (
+        <p className="b-meta">{w('comesAfter').replace('{{phase}}', arabic ? before.label.ar : before.label.en)}</p>
+      )}
       <h3>{w('willRecord')}</h3>
       <ul className="b-preview">
         {checks.map((c) => (
@@ -190,9 +206,9 @@ function Later({ config, phase, before }: { config: ReturnType<typeof lotConfig>
 
 /** What went into the batch, with a way to add more while it is under way. */
 function Inputs({ data, lot, canAdd }: { data: Snapshot; lot: Lot; canAdd: boolean }) {
-  const { w } = useWorkerText();
+  const { w, arabic } = useWorkerText();
   const navigate = useNavigate();
-  const name = useNames();
+  const name = useWorkerNames();
   const edges = data.edges.filter((e) => e.output_lot_id === lot.id);
   const inputs = edges
     .map((edge) => ({ edge, input: data.lots.find((l) => l.id === edge.input_lot_id) }))
@@ -206,9 +222,9 @@ function Inputs({ data, lot, canAdd }: { data: Snapshot; lot: Lot; canAdd: boole
       <ul className="b-inputs">
         {inputs.map(({ edge, input }) => (
           <li key={`${edge.input_lot_id}`}>
-            <span>{input!.type === 'whey' ? name(input) : String(input!.facts.ingredient_type ?? input!.facts.name)}</span>
+            <span>{input!.type === 'whey' ? name(input) : materialName(input!, arabic)}</span>
             <b>
-              {Number(edge.quantity ?? 0)} {edge.unit ?? 'kg'}
+              {Number(edge.quantity ?? 0)} {unitText(edge.unit ?? 'kg', arabic, String(edge.unit))}
             </b>
           </li>
         ))}
@@ -275,7 +291,8 @@ function FinishBar({
   if (!moves.length) return null;
   async function finish() {
     const ok = await run(async () => {
-      for (const stage of moves) await refresh(await saveAction(identity, config, 'stage', { lot_id: lot.id, next_stage: stage }));
+      for (const stage of moves)
+        await refresh(await saveAction(identity, config, 'stage', { lot_id: lot.id, next_stage: stage }));
     });
     if (ok && next) void navigate(`/batch/${lot.id}/${next.key}`, { replace: true });
     setConfirming(false);
@@ -319,12 +336,16 @@ function FinishBar({
 function NewBatch({ data, identity, refresh }: BatchProps) {
   const { w, arabic } = useWorkerText();
   const { t, amount: amountText } = useText();
-  const name = useNames();
+  const name = useWorkerNames();
   const navigate = useNavigate();
   const config = data.config;
   const now = useMemo(() => new Date(), []);
   const whey = usableWhey(data, now);
-  const groups = useMemo(() => [...ingredientLots(data).entries()], [data]);
+  // The usual ingredients are always listed; one not in stock is recorded from here in two taps.
+  const ingredients = useMemo(
+    () => materialStock(data.lots, config).filter((s) => s.item.kind === 'ingredient'),
+    [data, config],
+  );
   const hygiene = config.definition.checkpoints.find((c) => c.stage === config.definition.stages[0]?.key);
   const items = hygiene?.checklist_items ?? [];
   const [answers, set] = useAnswers({}, 'batch-new');
@@ -333,6 +354,7 @@ function NewBatch({ data, identity, refresh }: BatchProps) {
   const wheyKg = whey.reduce((sum, l) => sum + (Number(answers[`whey:${l.id}`]) || 0), 0);
   const overWhey = whey.some((l) => (Number(answers[`whey:${l.id}`]) || 0) > (l.available ?? 0));
   const ticked = items.filter((i) => ticks[i.key]).length;
+  const overIngredient = ingredients.some((s) => (Number(answers[`ingredient:${s.item.key}`]) || 0) > s.available);
   const back = encodeURIComponent('/batch/new');
 
   async function start() {
@@ -341,9 +363,9 @@ function NewBatch({ data, identity, refresh }: BatchProps) {
         .filter((l) => Number(answers[`whey:${l.id}`]) > 0)
         .map((l) => ({ lot: l, quantity: Number(answers[`whey:${l.id}`]) }));
       if (!allocations.length) throw new Error('noWhey');
-      for (const [type, lots] of groups) {
-        let remaining = Number(answers[`ingredient:${type}`] ?? 0);
-        for (const l of lots) {
+      for (const { item, lots } of ingredients) {
+        let remaining = Number(answers[`ingredient:${item.key}`] ?? 0);
+        for (const l of lots.filter(inStock)) {
           if (remaining <= 0) break;
           const take = Math.min(remaining, l.available ?? 0);
           allocations.push({ lot: l, quantity: take });
@@ -352,9 +374,14 @@ function NewBatch({ data, identity, refresh }: BatchProps) {
         if (remaining > 1e-9) throw new Error('over_allocation');
       }
       const parts = allocations.map((a) => allocationPayload(a.lot, '', a.quantity));
+      const base = batchPayload();
       const id = await saveAction(identity, config, 'batch', {
-        ...batchPayload(),
-        ...(fileTesting ? { allocations: parts.map(({ input_lot_id, quantity, unit }) => ({ input_lot_id, quantity, unit })) } : {}),
+        ...base,
+        // The batch's number is saved with it, so it never changes when other phones' batches arrive.
+        facts: { ...base.facts, number: nextBatchNumber(data) },
+        ...(fileTesting
+          ? { allocations: parts.map(({ input_lot_id, quantity, unit }) => ({ input_lot_id, quantity, unit })) }
+          : {}),
       });
       if (!fileTesting)
         for (const part of parts) await saveAction(identity, config, 'allocation', { ...part, output_lot_id: id });
@@ -414,7 +441,11 @@ function NewBatch({ data, identity, refresh }: BatchProps) {
       <section className="b-card">
         <header className="b-card-head">
           <h3>{w('wheyTitle')}</h3>
-          {wheyKg > 0 && <span className="b-badge b-badge-ok">{wheyKg} kg</span>}
+          {wheyKg > 0 && (
+            <span className="b-badge b-badge-ok">
+              {wheyKg} {unitText('kg', arabic, '')}
+            </span>
+          )}
         </header>
         {whey.length ? (
           <div className="b-stack">
@@ -445,40 +476,58 @@ function NewBatch({ data, identity, refresh }: BatchProps) {
         <header className="b-card-head">
           <h3>{w('ingredientsTitle')}</h3>
         </header>
-        {groups.length ? (
-          <div className="b-stack">
-            {groups.map(([type, lots]) => {
-              const suggested = recipeAmount(config, type, wheyKg);
+        <div className="b-stack">
+          {ingredients.map(({ item, available }) => {
+            const label = itemName(item, arabic);
+            if (available <= 0) {
+              const Icon = materialIcon(item);
               return (
-                <NumberInput
-                  key={type}
-                  label={type}
-                  unit={lots[0].unit}
-                  autoFocus={false}
-                  value={answers[`ingredient:${type}`]}
-                  onChange={(v) => set(`ingredient:${type}`, v)}
-                  suggestion={suggested}
-                  suggestionLabel={suggested !== undefined ? w('recipeAmount').replace('{{value}}', `${suggested} ${lots[0].unit}`) : undefined}
-                  hint={w('leftAmount').replace(
-                    '{{value}}',
-                    amountText(
-                      lots.reduce((sum, l) => sum + (l.available ?? 0), 0),
-                      lots[0].unit,
-                    ),
-                  )}
-                />
+                <div key={item.key} className="b-missing">
+                  <span className={`m-item-icon m-${item.kind}`} aria-hidden="true">
+                    <Icon size={20} />
+                  </span>
+                  <span>
+                    <b>{label}</b>
+                    <small>{w('noneInStock')}</small>
+                  </span>
+                  <button
+                    className="w-secondary"
+                    onClick={() =>
+                      void navigate(`/prepare?section=materials&kind=ingredient&item=${item.key}&return=${back}`)
+                    }
+                  >
+                    <Plus size={18} />
+                    {w('recordItem').replace('{{item}}', label)}
+                  </button>
+                </div>
               );
-            })}
-          </div>
-        ) : (
-          <p className="w-notice">{w('noIngredientsYet')}</p>
-        )}
+            }
+            const suggested = recipeAmount(config, item.name.en, wheyKg);
+            const unit = unitText(item.unit, arabic, '');
+            return (
+              <NumberInput
+                key={item.key}
+                label={label}
+                unit={item.unit}
+                autoFocus={false}
+                value={answers[`ingredient:${item.key}`]}
+                onChange={(v) => set(`ingredient:${item.key}`, v)}
+                suggestion={suggested}
+                suggestionLabel={
+                  suggested !== undefined ? w('recipeAmount').replace('{{value}}', `${suggested} ${unit}`) : undefined
+                }
+                warn={(Number(answers[`ingredient:${item.key}`]) || 0) > available}
+                hint={w('leftAmount').replace('{{value}}', amountText(available, item.unit))}
+              />
+            );
+          })}
+        </div>
         <button
-          className="w-secondary"
-          onClick={() => void navigate(`/prepare?section=materials&kind=ingredient&return=${back}`)}
+          className="w-text b-other"
+          onClick={() => void navigate(`/prepare?section=materials&kind=ingredient&item=other&return=${back}`)}
         >
-          <Plus size={20} />
-          {w('addIngredients')}
+          <Plus size={18} />
+          {w('somethingElse')}
         </button>
       </section>
       <div className="b-finish">
@@ -487,7 +536,11 @@ function NewBatch({ data, identity, refresh }: BatchProps) {
             {error}
           </p>
         )}
-        <button className="w-primary" disabled={busy || wheyKg <= 0 || overWhey} onClick={() => void start()}>
+        <button
+          className="w-primary"
+          disabled={busy || wheyKg <= 0 || overWhey || overIngredient}
+          onClick={() => void start()}
+        >
           {w('startBatch')}
           <ArrowRight className="s-flip" size={20} />
         </button>
@@ -529,7 +582,7 @@ function PackPanel({ data, identity, refresh, lot, phase }: BatchProps & { lot: 
             {packs.map((pack) => (
               <li key={pack.id}>
                 <span>
-                  {pack.initial_quantity} × {String(pack.facts.size_kg)} kg ·{' '}
+                  {pack.initial_quantity} × {String(pack.facts.size_kg)} {unitText('kg', arabic, '')} ·{' '}
                   {dateText(pack.observed_at, arabic)}
                 </span>
                 {['awaiting_review', 'hold'].includes(pack.state) ? (
@@ -561,7 +614,11 @@ function PackForm({ data, identity, refresh, lot }: BatchProps & { lot: Lot }) {
   const { busy, error, run } = useRun();
   const count = Number(answers.package_count);
   const boxes = data.lots
-    .filter((l) => l.type === 'packaging_material' && !['rejected', 'closed', 'hold'].includes(l.state) && (l.available ?? 0) > 0)
+    .filter(
+      (l) =>
+        // Only what kishk is packed in (jars, bags): labels and other supplies are counted on the Stock page.
+        l.type === 'packaging_material' && kindOf(l) === 'container' && inStock(l),
+    )
     .sort((a, b) => a.observed_at.localeCompare(b.observed_at));
   const box = boxes.find((l) => (l.available ?? 0) >= (count || 1));
   const packedKg = count > 0 ? count * Number(answers.size_kg) : 0;
@@ -573,9 +630,7 @@ function PackForm({ data, identity, refresh, lot }: BatchProps & { lot: Lot }) {
         <p className="w-notice">{w('noJarsMaterial')}</p>
         <button
           className="w-secondary"
-          onClick={() =>
-            void navigate(`/prepare?section=materials&return=${encodeURIComponent(`/batch/${lot.id}`)}`)
-          }
+          onClick={() => void navigate(`/prepare?section=materials&return=${encodeURIComponent(`/batch/${lot.id}`)}`)}
         >
           <Plus size={20} />
           {w('addMaterial')}
@@ -629,7 +684,11 @@ function PackForm({ data, identity, refresh, lot }: BatchProps & { lot: Lot }) {
         ))}
       </div>
       {count > 0 && !box && <p className="w-error">{t('noPackagingMaterial', { ns: ['simple', 'translation'] })}</p>}
-      {type && <p className="b-meta">{t('bestBefore', { date: dateText(`${bestBefore(config, type, new Date())}T12:00:00Z`, arabic) })}</p>}
+      {type && (
+        <p className="b-meta">
+          {t('bestBefore', { date: dateText(`${bestBefore(config, type, new Date())}T12:00:00Z`, arabic) })}
+        </p>
+      )}
       {output?.outside && output.expected && (
         <>
           <p className="w-notice">
@@ -655,7 +714,9 @@ function PackForm({ data, identity, refresh, lot }: BatchProps & { lot: Lot }) {
       )}
       <button
         className="w-primary"
-        disabled={busy || !(count > 0) || !Number.isInteger(count) || !box || (!!output?.outside && reason.trim().length < 5)}
+        disabled={
+          busy || !(count > 0) || !Number.isInteger(count) || !box || (!!output?.outside && reason.trim().length < 5)
+        }
         onClick={() => void pack()}
       >
         {w('packSave')}
@@ -663,4 +724,10 @@ function PackForm({ data, identity, refresh, lot }: BatchProps & { lot: Lot }) {
       </button>
     </section>
   );
+}
+
+/** The picture of a stage in the step bar: mixing, fermenting, drying, packing. */
+function StepIcon({ phase, index }: { phase: Phase; index: number }) {
+  const Icon = phaseIcon(phase, index);
+  return <Icon size={18} />;
 }

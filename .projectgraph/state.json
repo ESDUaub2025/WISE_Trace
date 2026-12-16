@@ -253,12 +253,12 @@
       "lifecycle": "IMPLEMENTED",
       "run_status": "IDLE",
       "result": "PASS",
-      "evidence_id": "e41e841a59e74cb39e86e19589f51c96",
-      "evidence_path": ".projectgraph/evidence/CMP_SIMPLE_APP/20261215T100813+0000-e41e841a.json",
-      "verified_at": "2026-12-15T10:08:13+00:00",
-      "self_fingerprint": "sha256:619d182499a932b0458f1f859730456b0c581b17508a58d7285928da935e5f49",
-      "dep_fingerprint": "sha256:ce4ab89fea8c93acfa58ebe4efa28094bfd22e4df2bfe6a1ddb76413acf53242",
-      "git_commit": "b0456fec0ef37c3baff7df0685cbb3c2653c2cc4",
+      "evidence_id": "2b5b8fce8fa947e0b0c0b85ab40cc16b",
+      "evidence_path": ".projectgraph/evidence/CMP_SIMPLE_APP/20261215T131538+0000-2b5b8fce.json",
+      "verified_at": "2026-12-15T13:15:38+00:00",
+      "self_fingerprint": "sha256:d29f778870169ebd3fade9633b74cfbde2981605be86a094ecfd65e718af649a",
+      "dep_fingerprint": "sha256:53aca5e883560563ae7a86bcd35f076a55687ab5107f1ef3fde33fc8abc6b0be",
+      "git_commit": "7fa785837e60e6109676f769cab4c3d261ef6f24",
       "attestations": [],
       "history": [
         {
@@ -391,6 +391,34 @@
           "result": "PASS",
           "actor": "mcp",
           "evidence_id": "e41e841a59e74cb39e86e19589f51c96"
+        },
+        {
+          "at": "2026-12-15T12:22:20+00:00",
+          "event": "begin",
+          "actor": "mcp",
+          "reason": "UI/UX pass: overview counters, status labels with icons, batch numbers, problem sentences, visual stock with quick jars-out (mix of directions B+A+C)",
+          "previous_status": "STALE"
+        },
+        {
+          "at": "2026-12-15T12:41:27+00:00",
+          "event": "verify",
+          "result": "PASS",
+          "actor": "mcp",
+          "evidence_id": "8cfcfcac991c475cafaffde4d9578463"
+        },
+        {
+          "at": "2026-12-15T12:58:04+00:00",
+          "event": "begin",
+          "actor": "mcp",
+          "reason": "Inventory: usual materials list (bulgur, salt, jars, bags, labels), materials on the Stock page",
+          "previous_status": "VERIFIED"
+        },
+        {
+          "at": "2026-12-15T13:15:38+00:00",
+          "event": "verify",
+          "result": "PASS",
+          "actor": "mcp",
+          "evidence_id": "2b5b8fce8fa947e0b0c0b85ab40cc16b"
         }
       ]
     },

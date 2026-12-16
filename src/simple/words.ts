@@ -358,7 +358,7 @@ export const ar: Record<string, string> = {
   hoursAgo_few: 'منذ {{count}} ساعات',
   hoursAgo_many: 'منذ {{count}} ساعة',
   hoursAgo_other: 'منذ {{count}} ساعة',
-  safeRange: 'المجال الآمن {{min}}–{{max}} {{unit}}',
+  safeRange: 'المجال الآمن \u2066{{min}}–{{max}} {{unit}}\u2069',
   notReceiver: 'غير مصرّح لك باستلام المصل. اسأل المشرف.',
   receiptSaved: 'تم استلام المصل',
   supervisorDecides: 'سيقرر المشرف قبوله.',

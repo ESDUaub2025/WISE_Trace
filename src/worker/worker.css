@@ -869,3 +869,509 @@
 .w-ministeps .w-ministep-problem {
   background: #c1572f;
 }
+
+/* ---------- Status at a glance (UI pass, Dec 2026) ----------
+   One tone per status: red needs fixing, amber needs a decision, blue is under way, green is fine, grey is finished.
+   Every status also has an icon and a word, so it never depends on colour alone. */
+.w-app {
+  --w-bad: #a1301f;
+  --w-bad-soft: #f8dfd9;
+  --w-bad-line: #eab9ae;
+  --w-warn: #8a5200;
+  --w-warn-soft: #fbecd2;
+  --w-warn-line: #ecd3a3;
+  --w-go: #245066;
+  --w-go-soft: #e4eef3;
+  --w-ok: #1f4d33;
+  --w-ok-soft: #e3efe0;
+  --w-idle: #59654f;
+  --w-idle-soft: #eceee9;
+  --w-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.w-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  max-width: 100%;
+  padding-block: 4px;
+  padding-inline: 8px 11px;
+  border-radius: 99px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.w-chip svg {
+  flex: none;
+}
+.w-chip-bad {
+  background: var(--w-bad-soft);
+  color: var(--w-bad);
+}
+.w-chip-warn {
+  background: var(--w-warn-soft);
+  color: var(--w-warn);
+}
+.w-chip-go {
+  background: var(--w-go-soft);
+  color: var(--w-go);
+}
+.w-chip-ok {
+  background: var(--w-ok-soft);
+  color: var(--w-ok);
+}
+.w-chip-idle {
+  background: var(--w-idle-soft);
+  color: var(--w-idle);
+}
+.w-row-content > .w-chip {
+  font-size: 14px;
+  color: inherit;
+}
+.w-row-content > .w-chip-bad {
+  color: var(--w-bad);
+}
+.w-row-content > .w-chip-warn {
+  color: var(--w-warn);
+}
+.w-row-content > .w-chip-go {
+  color: var(--w-go);
+}
+.w-row-content > .w-chip-ok {
+  color: var(--w-ok);
+}
+.w-row-content > .w-chip-idle {
+  color: var(--w-idle);
+}
+.w-lot-icon.w-tone-bad {
+  background: var(--w-bad-soft);
+  color: var(--w-bad);
+}
+.w-lot-icon.w-tone-warn {
+  background: var(--w-warn-soft);
+  color: var(--w-warn);
+}
+
+/* Four counters at the top of Today; each opens what it counts. */
+.w-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.w-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 112px;
+  padding: 16px;
+  border: 1px solid #dce5db;
+  border-radius: 18px;
+  background: #fff;
+  color: #20362b;
+  text-align: start;
+  transition: transform 0.15s var(--w-ease);
+}
+.w-tile:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.w-tile:disabled {
+  opacity: 1;
+}
+.w-tile-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.w-tile-num {
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.w-tile-what {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.w-tile-zero {
+  color: #6f7a69;
+}
+.w-tile-zero .w-tile-num {
+  color: #9aa596;
+}
+.w-tile-bad {
+  background: var(--w-bad-soft);
+  border-color: var(--w-bad-line);
+  color: var(--w-bad);
+  animation: w-pulse 2.4s var(--w-ease) infinite;
+}
+.w-tile-warn {
+  background: var(--w-warn-soft);
+  border-color: var(--w-warn-line);
+  color: var(--w-warn);
+}
+.w-tile-ok {
+  background: var(--w-ok-soft);
+  border-color: #c9d9c3;
+  color: var(--w-ok);
+}
+@keyframes w-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(161 48 31 / 0.28);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgb(161 48 31 / 0);
+  }
+}
+@media (min-width: 800px) {
+  .w-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* "Fix it": the first problem, said in a sentence, with one button to the page where it is fixed. */
+.w-fix {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 22px;
+  border: 1px solid var(--w-bad-line);
+  border-inline-start: 8px solid var(--w-bad);
+  border-radius: 20px;
+  background: #fff;
+}
+.w-fix-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--w-bad-soft);
+  color: var(--w-bad);
+}
+.w-fix .w-eyebrow {
+  color: var(--w-bad);
+  margin-bottom: 4px;
+}
+.w-fix h2 {
+  font-size: 22px;
+  margin: 0 0 6px;
+}
+.w-fix p {
+  margin: 0 0 4px;
+  color: #3c4a35;
+  text-wrap: pretty;
+}
+.w-fix .w-primary {
+  margin-top: 14px;
+  max-width: 260px;
+  background: var(--w-bad);
+  border-color: var(--w-bad);
+}
+.w-fix .w-primary:hover:not(:disabled) {
+  background: #86261a;
+}
+
+/* A batch's stage drawn inside a ring that fills as the days pass. */
+.w-ring {
+  --p: 10;
+  --c: var(--w-go);
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: conic-gradient(var(--c) calc(var(--p) * 1%), #e6ebe3 0);
+}
+.w-ring > span {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--c);
+}
+.w-ring-bad {
+  --c: var(--w-bad);
+}
+.w-ring-done {
+  --c: var(--w-ok);
+}
+[dir='rtl'] .w-ring {
+  transform: scaleX(-1);
+}
+[dir='rtl'] .w-ring > span {
+  transform: scaleX(-1);
+}
+
+/* ---------- Materials (inventory pass, Dec 2026) ----------
+   The usual items are picture buttons: tap what arrived, type how much. On Stock each item has its amount, a bar of
+   what is left of what arrived, and two actions. Ingredients are tinted wheat, packing supplies stay green. */
+.w-app {
+  --m-ingredient: #7a5a14;
+  --m-ingredient-soft: #f6eccf;
+}
+.m-group {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.m-group legend {
+  padding: 0;
+  margin-bottom: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #526549;
+}
+.m-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+.m-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 10px 12px;
+  border: 1px solid #cfdcce;
+  border-radius: 14px;
+  background: #fff;
+  color: #20362b;
+  text-align: start;
+  transition:
+    transform 0.15s var(--w-ease),
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.m-item:active {
+  transform: scale(0.97);
+}
+.m-item[aria-pressed='true'] {
+  border-color: #254d3b;
+  box-shadow: inset 0 0 0 1px #254d3b;
+  background: #f3f8f1;
+}
+.m-item-other {
+  border-style: dashed;
+  background: transparent;
+}
+.m-item-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--w-ok-soft);
+  color: var(--w-ok);
+}
+.m-item-icon.m-ingredient {
+  background: var(--m-ingredient-soft);
+  color: var(--m-ingredient);
+}
+.m-item-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.m-item-text b {
+  font-weight: 600;
+  line-height: 1.25;
+}
+.m-item-text small {
+  font-size: 13px;
+  color: #59654f;
+  font-variant-numeric: tabular-nums;
+}
+.m-item-tick {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  color: #254d3b;
+}
+.m-other {
+  display: grid;
+  gap: 18px;
+}
+.m-kinds {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.m-kinds legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 17px;
+}
+.m-kinds button {
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 1px solid #cfdcce;
+  border-radius: 12px;
+  background: #fff;
+  color: #20362b;
+  font-weight: 600;
+  text-align: start;
+}
+.m-kinds button[aria-pressed='true'] {
+  background: #254d3b;
+  border-color: #254d3b;
+  color: #fff;
+}
+.m-kinds-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.m-kinds-two button {
+  text-align: center;
+}
+.m-amount-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.m-amount-field input {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  padding: 12px 14px;
+  border: 1px solid #cbd8c4;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.m-amount-field > span {
+  flex: none;
+  min-width: 52px;
+  font-weight: 600;
+  color: #3d5244;
+}
+.m-count > label {
+  font-weight: 600;
+}
+.m-rows {
+  list-style: none;
+  padding: 20px;
+  gap: 0;
+}
+.m-row {
+  display: grid;
+  gap: 10px;
+  padding-block: 16px;
+  border-bottom: 1px solid var(--s-line, #dce5db);
+}
+.m-row:first-child {
+  padding-top: 0;
+}
+.m-row:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.m-row-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.m-row-name {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.m-row-name b {
+  font-size: 17px;
+  font-weight: 600;
+}
+.m-row-name .w-chip {
+  justify-self: start;
+  font-size: 13px;
+  padding-block: 2px;
+}
+.m-row-amount {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.m-row-amount b {
+  display: inline-block;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+}
+.m-row-amount small {
+  font-size: 14px;
+  color: #59654f;
+}
+.m-row-idle .m-row-amount b {
+  color: #8a9483;
+}
+.m-meter {
+  height: 8px;
+  border-radius: 99px;
+  background: #e3e8e0;
+  overflow: hidden;
+}
+.m-meter i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--w-ok);
+  transition: inline-size 0.45s var(--w-ease);
+}
+.m-meter-warn i {
+  background: #c98a1a;
+}
+.m-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.m-row-actions .w-secondary {
+  width: auto;
+  min-height: 48px;
+  margin-top: 0;
+  padding: 10px 16px;
+}
+.m-row-actions .w-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.m-row .b-saved-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.w-form .b-saved-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-item,
+  .m-meter i {
+    transition: none;
+  }
+}
+.m-why {
+  margin: 0 0 -6px;
+  font-weight: 600;
+}
